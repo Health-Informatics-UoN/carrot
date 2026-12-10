@@ -1,4 +1,11 @@
-import { BookMarked, Github, LogIn, LucideIcon, CircleDollarSign, Activity } from "lucide-react";
+import {
+  BookMarked,
+  Github,
+  LogIn,
+  LucideIcon,
+  Activity,
+  Network,
+} from "lucide-react";
 
 export interface SidebarItems {
   routes: Array<{
@@ -10,6 +17,11 @@ export interface SidebarItems {
 
 export const sidebarItems: SidebarItems = {
   routes: [
+    {
+      label: "Mapping Registry",
+      href: "https://mapper.carrot.ac.uk/registry",
+      icon: Network,
+    },
     {
       label: "Documentation",
       href: "/documentation",
