@@ -1,0 +1,24 @@
+# Mapping the Death Table
+
+You can map a scan report table to the OMOP death table by using Carrot Mapper. This is useful if your scan report contains death data and you want it to be stored in the OMOP `death` table.
+
+## Mark a table as a death table in Mapper
+
+Due to a different structure of the OMOP death table, Carrot needs to know that your scan report table is a death table. 
+
+You can do this by choosing Yes in the question "Does this table contain death data for the OMOP CDM Death table?" in the Edit table page in Django admin. This will set the `death_table` field to `true` for that table. 
+
+![Marking a table as a death table in Mapper](/docs/death-table.png)
+
+## Mapping rules in a death table in Mapper
+
+Please note the following when a table is marked as a death table:
+
+- The Date Event will map to the Death date field in OMOP CDM.
+- Mapping rules for this table will have Destination table as Death
+- Except concepts in Gender, Race and Ethnicity domain (which still go to Person table), all of other concepts (including those added manually or automatically) added to this table will be recognised as Cause of Death
+- Carrot only reuses concepts from other tables that are also marked as death tables.
+- If you want to switch a table from Death back to "normal" table:
+    - **Manual concepts:** kept; rules now point to each concept's domain table (e.g. Condition → `condition_occurrence`). Concepts whose domain has no standard OMOP table in the DB stay attached but produce no rules.
+    - **Reused concepts:** deleted, then re-found from matching Standard tables if "trigger reuse" is on; otherwise gone.
+    - **Automatically mapped concepts:** kept; rules point to each concept's domain table.
