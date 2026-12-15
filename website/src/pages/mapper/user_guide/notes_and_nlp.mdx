@@ -218,16 +218,23 @@ auto-mapping.
 
 ### Link to `note_nlp` (`fact_relationship`)
 
-Optionally, each derived record can be linked to its `note_nlp` record in the
-`fact_relationship` table (two rows per link, one in each direction), using
-three concepts configured on `NlpLinkSettings` via the API: the domain concept
-of `note_nlp` records and the relationship concepts in each direction.
+Carrot Transform links each derived record to its `note_nlp` record in the
+`fact_relationship` table (two rows per link, one in each direction) by
+default, so nothing needs setting in Carrot Mapper. The standard OMOP
+vocabularies have no domain concept for `note_nlp` or relationship concepts for
+NLP derivation, so Carrot Transform uses custom concepts, which can be changed
+in its configuration. See [Links to
+`note_nlp`](/transform/rules_v2_notes_nlp#links-to-note_nlp-fact_relationship).
+
+To use other concepts for one table's links, set three concepts on
+`NlpLinkSettings` via the API: the domain concept of `note_nlp` records and the
+relationship concepts in each direction. They must exist in Carrot Mapper's
+vocabulary, and are exported in the rules, where they take precedence over
+Carrot Transform's defaults.
 
 <Callout type="info">
-  The standard OMOP vocabularies don't yet have a domain concept for `note_nlp`
-  or relationship concepts for NLP derivation, so most users leave these unset.
-  Derived records are still identified as NLP-derived by their type concept
-  (`32858`).
+  Derived records are also identified as NLP-derived by their type concept
+  (`32858`), with or without links.
 </Callout>
 
 ## Checking and downloading

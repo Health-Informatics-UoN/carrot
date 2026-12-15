@@ -174,14 +174,17 @@ from the same source row, such as conditions derived from NLP output
   records for a row, such as negated or family-history terms. Values are
   compared ignoring case and surrounding spaces (non-string SQL values are
   coerced to strings). The row's record in `table` is still written.
-- `fact_relationship` (optional) links each derived record to the record it came
-  from, as two `fact_relationship` rows, one in each direction, following the CDM
-  convention. A derived record is linked to the row's records with a matching
-  concept (e.g. `note_nlp_concept_id` equal to `condition_concept_id`), or to all
-  of the row's records in `table` if none match. `domain_concept_id` is the
-  domain of the derived record and `source_domain_concept_id` the domain of the
-  record it came from. The standard vocabularies don't yet have concepts for
-  these links, so Carrot Mapper only writes this key when they're configured.
+- `fact_relationship` (optional) sets how each derived record is linked to the
+  record it came from: two `fact_relationship` rows, one in each direction,
+  following the CDM convention. A derived record is linked to the row's records
+  with a matching concept (e.g. `note_nlp_concept_id` equal to
+  `condition_concept_id`), or to all of the row's records in `table` if none
+  match. `domain_concept_id` is the domain of the derived record and
+  `source_domain_concept_id` the domain of the record it came from. Records
+  derived from `note_nlp` are linked **by default**, without this key (see
+  [Links to `note_nlp`](#links-to-note_nlp-fact_relationship)); give it only to
+  use other concepts than the defaults. Any of its keys left out take their
+  default, and a missing `domain_concept_id` is the derived table's domain.
 
 For each source row, the tables records are derived from are written before the
 tables derived from them. Skipped derived records are reported per table at the
@@ -207,10 +210,13 @@ requiring every code to be mapped individually in Carrot Mapper.
 }
 ```
 
-`derived_records` may also include a `fact_relationship` object with a
-`domain_concept_ids` map (destination table name to domain concept ID) alongside
-`source_domain_concept_id`, `relationship_concept_id`, and
-`reverse_relationship_concept_id`.
+The derived records are linked to their `note_nlp` records by default (see
+[Links to `note_nlp`](#links-to-note_nlp-fact_relationship)). To use other
+concepts for these links, `derived_records` may also include a
+`fact_relationship` object with a `domain_concept_ids` map (destination table
+name to domain concept ID) alongside `source_domain_concept_id`,
+`relationship_concept_id`, and `reverse_relationship_concept_id`. Tables missing
+from `domain_concept_ids` use their standard domain.
 
 Before parsing the rules, Carrot Transform expands each `code_lookup` into the
 same rules Carrot Mapper would export had every code been mapped by hand:
@@ -254,6 +260,113 @@ carrot-transform run v2 \
   --omop-ddl-file @carrot/config/OMOPCDM_postgresql_5.4_ddl.sql \
   --vocabulary ./athena_vocab
 ```
+
+## Links to `note_nlp` (`fact_relationship`)
+
+Every record Carrot Transform derives from a `note_nlp` record (for example a
+`condition_occurrence` from an NLP term) is linked back to that `note_nlp`
+record in `fact_relationship`, as two rows, one in each direction. The rules
+don't need to ask for this.
+
+```text
+domain_concept_id_1  fact_id_1  domain_concept_id_2  fact_id_2  relationship_concept_id
+2100000001           1          19                   1          2100000002
+19                   1          2100000001           1          2100000003
+```
+
+The first row reads "`note_nlp` record 1 *has NLP-derived record*
+`condition_occurrence` record 1", and the second is the reverse.
+
+### Concepts used
+
+The derived record's domain is its table's standard OMOP domain concept:
+
+| Table                  | Domain concept |
+|------------------------|----------------|
+| `visit_occurrence`     | 8 (Visit)       |
+| `procedure_occurrence` | 10 (Procedure)  |
+| `drug_exposure`        | 13 (Drug)       |
+| `device_exposure`      | 17 (Device)     |
+| `condition_occurrence` | 19 (Condition)  |
+| `measurement`          | 21 (Measurement) |
+| `observation`          | 27 (Observation) |
+| `specimen`             | 36 (Specimen)   |
+
+The standard OMOP vocabularies have no domain concept for `note_nlp` and no
+relationship concepts for NLP derivation, so Carrot Transform uses **custom
+concepts** for these by default. Following the OMOP convention, custom concepts
+have IDs above 2,000,000,000 (the range reserved for local use) and are not
+standard concepts:
+
+| Concept ID   | Name                     | Used for                                             |
+|--------------|--------------------------|------------------------------------------------------|
+| `2100000001` | Note NLP                 | The domain of `note_nlp` records                     |
+| `2100000002` | Has NLP-derived record   | `note_nlp` record → derived record                   |
+| `2100000003` | NLP-derived from         | Derived record → `note_nlp` record                   |
+
+So that the links resolve to real concepts, Carrot Transform also writes these
+three concepts to the `concept` table (`concept.tsv`) whenever it writes links
+that use them. They have `domain_id` `Metadata`, `vocabulary_id` `Domain` or
+`Relationship`, `concept_class_id` `Domain` or `Relationship`, and an empty
+`standard_concept`.
+
+### Configuring the links
+
+The links are configured in the `note_nlp_links` key of the OMOP config file
+given with `--omop-config-file` (by default the bundled
+[`config.json`](https://github.com/Health-Informatics-UoN/carrot-transform/blob/main/carrottransform/config/config.json)).
+To change them, copy that file, edit `note_nlp_links`, and pass your copy with
+`--omop-config-file`. Keys left out keep their defaults, so a config file
+without `note_nlp_links` gives the defaults above.
+
+```json
+"note_nlp_links": {
+  "enabled": true,
+  "note_nlp_domain_concept_id": 2100000001,
+  "relationship_concept_id": 2100000002,
+  "reverse_relationship_concept_id": 2100000003,
+  "write_custom_concepts": true,
+  "domain_concept_ids": {
+    "condition_occurrence": 19,
+    "drug_exposure": 13
+  }
+}
+```
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `enabled` | `true` | Link records derived from `note_nlp` by default. Set to `false` to only link records whose rules give a `fact_relationship`. |
+| `note_nlp_domain_concept_id` | `2100000001` | Domain concept of the `note_nlp` side of each link. |
+| `relationship_concept_id` | `2100000002` | Relationship from a `note_nlp` record to a record derived from it. |
+| `reverse_relationship_concept_id` | `2100000003` | Relationship from a derived record back to its `note_nlp` record. |
+| `write_custom_concepts` | `true` | Write the three concepts above to `concept.tsv` when links use them (only those with IDs above 2,000,000,000). |
+| `domain_concept_ids` | standard domains (above) | Domain concept per derived table. Tables given here are added to, or replace, the standard ones. |
+
+Concepts given in the rules (a `fact_relationship` on `derived_from` or
+`code_lookup.derived_records`, for example from Carrot Mapper's NLP settings)
+are used instead of these defaults for their tables, and aren't written to
+`concept.tsv`, as they're expected to be in your vocabulary already.
+
+<Callout type="info">
+  **Choosing concept IDs.** The defaults work as they are, but sites often keep
+  their own custom concepts in the same range. Before loading the output into an
+  OMOP database:
+
+  - Check that none of `2100000001`–`2100000003` is already used by your own
+    custom concepts. If one is, choose free IDs between 2,000,000,001 and
+    2,147,483,647 (the largest value an OMOP `integer` concept ID can hold) and
+    set them in `note_nlp_links`.
+  - Keep the same IDs for every run and every dataset you combine, so links
+    from different runs mean the same thing.
+  - If your vocabulary tables already hold these concepts (for example because
+    an earlier run's `concept.tsv` was loaded), set `write_custom_concepts` to
+    `false` so they aren't added twice.
+  - `concept.tsv` holds only these custom concepts, not a vocabulary: append its
+    rows to your `concept` table rather than replacing the table.
+</Callout>
+
+A derived table with no domain concept (not one of the tables above, and not in
+`domain_concept_ids`) is written without links, and a warning is logged.
 
 ## Multi-column dates and note text
 

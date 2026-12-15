@@ -53,7 +53,8 @@ Concepts give one rule each, for that field only, rather than the rules
 described below. Concepts with ID 0 ("No matching concept") give no rules.
 
 NLP-derived record settings are stored in `NlpLinkSettings` (`all_terms_apply`
-and the optional `fact_relationship` link concepts) and
+and the optional `fact_relationship` link concepts, which override Carrot
+Transform's default links when set) and
 `NlpDerivedRecordExclusion` (source column values that stop derived records and
 drive `exclusion_flags` for `note_nlp.term_exists`).
 

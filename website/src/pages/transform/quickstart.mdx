@@ -125,4 +125,4 @@ Carrot Transform uses a single Person ID file (or table), which must be specifie
 | Argument | Environment Variable | Default | Description |
 | ---- | ---- | ---- | ---- |
 | `--omop-ddl-file` | `OMOP_DDL_FILE` | `@carrot/config/OMOPCDM_postgresql_5.3_ddl.sql` | DDL statements for OMOP tables. For CDM v5.4 (required for `note` and `note_nlp`), pass `@carrot/config/OMOPCDM_postgresql_5.4_ddl.sql` (also available [here](https://github.com/Health-Informatics-UoN/carrot-transform/blob/main/carrottransform/config/OMOPCDM_postgresql_5.4_ddl.sql)). |
-| `--omop-config-file` | `OMOP_CONFIG_FILE` | `@carrot/config/config.json` | Specialised configuration to populate certain fields from each other (such as `???_datetime` becoming `???_date`). |
+| `--omop-config-file` | `OMOP_CONFIG_FILE` | `@carrot/config/config.json` | Specialised configuration to populate certain fields from each other (such as `???_datetime` becoming `???_date`), and the concepts used to link NLP-derived records to `note_nlp` (`note_nlp_links`, see [Links to `note_nlp`](/transform/rules_v2_notes_nlp#links-to-note_nlp-fact_relationship)). |

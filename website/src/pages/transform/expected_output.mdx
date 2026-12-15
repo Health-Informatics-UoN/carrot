@@ -288,8 +288,9 @@ These derived records are only written when their `note_nlp` record is, and not 
 How many were skipped, and why, is reported per table at the end of the run.
 
 ## `fact_relationship.tsv`
-Only written when the rules ask for links between NLP-derived records and their `note_nlp` records.
+Written when records are derived from `note_nlp` records (such as conditions from NLP terms): each derived record is linked to its `note_nlp` record by default.
 Each link is two rows, one in each direction, as the CDM requires.
+The concepts used, and how to change or turn off the links, are described in [Links to `note_nlp`](/transform/rules_v2_notes_nlp#links-to-note_nlp-fact_relationship).
 
 | Column Name                 | Description |
 |-----------------------------|-------------|
@@ -298,6 +299,25 @@ Each link is two rows, one in each direction, as the CDM requires.
 | `domain_concept_id_2`       | The domain of the second record. |
 | `fact_id_2`                 | The ID of the second record. |
 | `relationship_concept_id`   | How the first record relates to the second. |
+
+### Mapping
+For a `condition_occurrence` record derived from a `note_nlp` record, with the default concepts:
+
+| `domain_concept_id_1` | `fact_id_1` | `domain_concept_id_2` | `fact_id_2` | `relationship_concept_id` |
+|-----------------------|-------------|-----------------------|-------------|---------------------------|
+| `2100000001` (Note NLP) | the `note_nlp_id` | `19` (Condition) | the `condition_occurrence_id` | `2100000002` (Has NLP-derived record) |
+| `19` (Condition) | the `condition_occurrence_id` | `2100000001` (Note NLP) | the `note_nlp_id` | `2100000003` (NLP-derived from) |
+
+## `concept.tsv`
+Only written when `fact_relationship.tsv` uses Carrot Transform's custom concepts (IDs above 2,000,000,000), so the links resolve to concepts in your vocabulary.
+It holds only those concepts (by default three rows), not a vocabulary: append them to your `concept` table.
+It isn't written if `write_custom_concepts` is `false` in the OMOP config file, or the rules give their own link concepts.
+
+| `concept_id` | `concept_name` | `domain_id` | `vocabulary_id` | `concept_class_id` | `standard_concept` |
+|--------------|----------------|-------------|-----------------|--------------------|--------------------|
+| `2100000001` | Note NLP | Metadata | Domain | Domain | (empty) |
+| `2100000002` | Has NLP-derived record | Metadata | Relationship | Relationship | (empty) |
+| `2100000003` | NLP-derived from | Metadata | Relationship | Relationship | (empty) |
 
 ## `summary.tsv`
 
