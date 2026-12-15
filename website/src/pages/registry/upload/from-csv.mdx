@@ -1,0 +1,125 @@
+import { Callout, Tabs } from 'nextra/components'
+
+# Turning a CSV into SSSOM
+
+Most teams already have their mappings in a spreadsheet or CSV that looks something like this:
+
+```csv filename="my_mappings.csv"
+source_code,source_label,omop_concept_id,omop_concept_name
+HB01,Haemoglobin,3000963,Hemoglobin [Mass/volume] in Blood
+GLU02,"Glucose, serum",3004501,Glucose [Mass/volume] in Serum or Plasma
+```
+
+## What you need to know first
+
+To turn it into SSSOM, you need to answer six questions. Most of them have the same answer for every row:
+
+| Question                                                   | Where it goes           | Typical answer                                                                                                                   |
+| ---------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 1. What is my code?                                        | `subject_id`            | Your `source_code` column, with a prefix: `mytre:HB01`                                                                           |
+| 2. What did I map it to?                                   | `object_id`             | Your OMOP column, with a prefix: `OMOP:3000963`                                                                                  |
+| 3. How close is the match?                                 | `predicate_id`          | Usually `skos:exactMatch` for every row                                                                                          |
+| 4. How was it made?                                        | `mapping_justification` | `semapv:ManualMappingCuration` if people chose the mappings; `semapv:LexicalMatching` if they were matched automatically by name |
+| 5. What do I call this set, and what's its ID and version? | the top of the file     | A title, a permanent ID, and `1.0.0`                                                                                             |
+| 6. Can others reuse it?                                    | the top of the file     | CC0 1.0                                                                                                                          |
+
+If you can answer those, you can make a valid file. Pick the method that suits you.
+
+<Tabs items={['Spreadsheet', 'Python script', 'Text editor']}>
+<Tabs.Tab>
+
+### Using Google Sheets, Excel or LibreOffice
+
+1. **Rename your columns** to the SSSOM names: `subject_id`, `subject_label`, `object_id`, `object_label`.
+2. **Add the prefixes.** In a new column, use a formula, e.g. `="mytre:"&A2` for the subject and `="OMOP:"&C2` for the object. Copy the results and paste as values back into `subject_id` and `object_id`.
+3. **Add two columns**, `predicate_id` and `mapping_justification`, and fill every row (for example `skos:exactMatch` and `semapv:ManualMappingCuration`).
+4. **Insert 7 empty rows above the header** and type the metadata into column A, one line per cell, exactly like this (include the spaces after `#`):
+
+   ```text
+   # curie_map:
+   #   OMOP: https://athena.ohdsi.org/search-terms/terms/
+   #   mytre: https://example.org/my-tre/codes/
+   # mapping_set_id: https://example.org/my-tre/mappings/lab-tests
+   # mapping_set_version: "1.0.0"
+   # mapping_set_title: My TRE lab test codes to OMOP
+   # license: https://creativecommons.org/publicdomain/zero/1.0/
+   ```
+
+5. **Save as tab-separated, UTF-8:**
+   - **Google Sheets** (recommended): _File → Download → Tab-separated values (.tsv)_.
+   - **LibreOffice**: _File → Save As → Text CSV_, tick _Edit filter settings_, choose _Unicode (UTF-8)_ and _Tab_ as the separator.
+   - **Excel**: _File → Save As → Text (Tab delimited)_. See the warning below.
+6. **Rename** the file to end in `.sssom.tsv`.
+
+<Callout type="warning">
+**Excel and special characters.** Excel's "Text (Tab delimited)" format is not always saved as UTF-8, so accented letters or symbols (é, µ, °) in labels can make the upload fail with an "invalid encoding" error. If that happens, use Google Sheets or LibreOffice instead. The Registry already copes with Excel's other habits, such as the empty cells it adds after the `#` lines.
+</Callout>
+
+</Tabs.Tab>
+<Tabs.Tab>
+
+### Using a short Python script
+
+This script uses only Python's standard library. Edit the metadata at the top and the column names to match your CSV, then run it.
+
+```python filename="csv_to_sssom.py"
+import csv
+
+# 1. Describe your mapping set (edit these)
+METADATA = """\
+# curie_map:
+#   OMOP: https://athena.ohdsi.org/search-terms/terms/
+#   mytre: https://example.org/my-tre/codes/
+# mapping_set_id: https://example.org/my-tre/mappings/lab-tests
+# mapping_set_version: "1.0.0"
+# mapping_set_title: My TRE lab test codes to OMOP
+# license: https://creativecommons.org/publicdomain/zero/1.0/
+"""
+
+COLUMNS = ["subject_id", "subject_label", "predicate_id",
+           "object_id", "object_label", "mapping_justification"]
+
+# 2. Read your CSV and write the SSSOM file
+with open("my_mappings.csv", newline="", encoding="utf-8") as src, \
+     open("my_mappings.sssom.tsv", "w", newline="", encoding="utf-8") as out:
+    out.write(METADATA)
+    writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+    writer.writerow(COLUMNS)
+    for row in csv.DictReader(src):
+        writer.writerow([
+            "mytre:" + row["source_code"].strip(),
+            row["source_label"],
+            "skos:exactMatch",
+            "OMOP:" + row["omop_concept_id"].strip(),
+            row["omop_concept_name"],
+            "semapv:ManualMappingCuration",
+        ])
+```
+
+Run it with `python csv_to_sssom.py`. It creates `my_mappings.sssom.tsv`, ready to upload.
+
+If some rows were matched automatically and others by a person, add a column to your CSV that says which, and use it in place of the fixed `semapv:ManualMappingCuration` value. The same goes for `predicate_id`.
+
+</Tabs.Tab>
+<Tabs.Tab>
+
+### Using a text editor
+
+Good for small files. Use an editor that shows tabs clearly (for example VS Code, Notepad++ or BBEdit) and saves as UTF-8.
+
+1. Type or paste the metadata lines (see [The minimum file](/registry/upload/minimum-file)).
+2. Below them, paste your table, with **tabs** between columns.
+3. Save as `my_mappings.sssom.tsv` with UTF-8 encoding.
+
+Tip: in VS Code, use _View → Render Whitespace_ to check you have tabs (→) and not spaces (·).
+
+</Tabs.Tab>
+</Tabs>
+
+## Check before you upload
+
+The Registry checks your file as soon as you choose it, before anything is saved, and tells you exactly what to fix. So you can use the upload screen itself as a checker. See [How to upload](/registry/upload/how-to-upload).
+
+<Callout type="info">
+**Mappings that point to "no matching concept"** (OMOP concept `0`) are not useful to share. Leave those rows out.
+</Callout>

@@ -1,0 +1,69 @@
+import { Callout, Steps } from 'nextra/components'
+
+# What happens after you upload
+
+<Steps>
+
+### 1. Quick check (instant)
+
+When you choose your file, the Registry checks the top of the file:
+
+- it's a `.tsv` file, in UTF-8, under 30 MB
+- the ID, version, title and licence are present and valid
+- the version is new and higher than any earlier version of the same set
+- you're allowed to add to this set (it's new, or you uploaded the earlier versions)
+
+You see the result before you upload. Nothing is stored.
+
+### 2. Full check (usually a few minutes)
+
+After you click Upload, every row is checked in the background:
+
+- each row has the four required values
+- every code is written as `prefix:code`, and every prefix is declared
+- predicates and justifications are from the [accepted lists](/registry/rules#predicates)
+- values such as confidence (0 to 1) and dates (YYYY-MM-DD) are valid
+- no row is repeated
+
+### 3. All or nothing
+
+- **If any error is found, nothing is saved.** You get a list of every problem with its **line number** in your file, so you can fix them all in one go and upload again.
+- **If there are no errors**, the whole set is saved in one step. You never end up with half a set in the Registry.
+
+Warnings never block an upload.
+
+### 4. Your set goes live (or stays a draft)
+
+You receive a notification with a link to your set. If you chose **Published**, it's now public: listed, searchable and downloadable. If you chose **Draft**, only you can see it until you publish it.
+
+</Steps>
+
+## What the Registry does with your file
+
+- **Keeps your original file.** The file people download is exactly the file you uploaded.
+- **Links matching codes across sets.** If your file calls OMOP codes `athena:` instead of `OMOP:`, but points to the same address, the Registry recognises them as the same codes. Your mappings then show up alongside everyone else's for that concept.
+- **Keeps your extra information.** Optional and custom columns are stored, not thrown away.
+- **Records who published it**, and which version of the Registry Terms they accepted.
+
+## Draft or published
+
+|                    | Draft                                                  | Published                                   |
+| ------------------ | ------------------------------------------------------ | ------------------------------------------- |
+| Who can see it     | You (and Registry administrators)                      | Everyone, no login needed                   |
+| In search results  | No                                                     | Yes                                         |
+| Can it be changed? | No, but you can publish it, or upload a higher version | No: publish a new version                   |
+| Next step          | **Publish** when ready                                 | **Withdraw** if it should no longer be used |
+
+## Withdrawing a version
+
+If a published version should no longer be used (for example, it contains a serious mistake), you can **withdraw** it and give a reason. A withdrawn version:
+
+- disappears from listings and search
+- stays reachable by its direct link, with your reason shown, so existing references don't break
+- is never deleted
+
+Usually, the better fix is to [publish a corrected version](/registry/upload/new-versions).
+
+<Callout type="info">
+Your import's status (pending, running, succeeded or failed) and its list of issues are kept, so you can come back to them later.
+</Callout>

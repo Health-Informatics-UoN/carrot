@@ -1,0 +1,20 @@
+import { Callout } from 'nextra/components'
+
+# Publishing from Carrot Mapper
+
+If you map your data in **Carrot Mapper**, you don't need to build an SSSOM file. You can publish a scan report's mappings to the Registry directly.
+
+1. Open the scan report in Carrot Mapper.
+2. Choose **Publish to Registry**.
+3. For the first publish, give the set a **title** (and a description, if you like).
+4. Choose the kind of release: a major, minor or patch release. Carrot works out the version number for you.
+5. Choose whether to include your and your co-authors' **ORCID iDs** (from your Carrot profiles), so the mappings are credited to you.
+6. Choose **Draft** or **Published**, read the summary and accept the Registry Terms.
+
+Carrot builds the SSSOM file for you, with the right prefixes, set ID and licence, and it goes through the same checks as an upload.
+
+<Callout type="warning">
+A scan report's mapping set can only be updated **from that scan report**. If you export the scan report's SSSOM file and try to upload it by hand, the Registry will refuse it and ask you to publish from the scan report instead. This protects the set from being changed by two routes at once.
+</Callout>
+
+{/* TODO: add screenshots of the Publish to Registry dialog. */}

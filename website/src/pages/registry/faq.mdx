@@ -1,0 +1,51 @@
+# Frequently asked questions
+
+### Do I need to know SSSOM to publish?
+
+No. If you have a table of "our code → standard code", you have nearly everything. Add four short lines at the top and four standard columns. See [Turning a CSV into SSSOM](/registry/upload/from-csv).
+
+### How long does it take to prepare a file?
+
+For a team that already has a mapping spreadsheet, usually under an hour the first time, and minutes after that, especially with the [script](/registry/upload/from-csv).
+
+### Do my mappings have to be to OMOP?
+
+No. Any code list to any code list works.
+
+### My mappings aren't perfect. Should I still share them?
+
+Yes. Use the justification and (optionally) the `confidence` column to be honest about how they were made. A clearly labelled, imperfect mapping is still a useful starting point for others, and far better than nothing.
+
+### Can I share only part of my mappings?
+
+Yes. Upload just the rows you're happy to share. You can add more in a later version.
+
+### Can I keep my mappings private?
+
+Not as a published set: published sets are always public. You can keep a set as a **draft**, which only you can see.
+
+### Can I delete something I published?
+
+No, but you can **withdraw** it, which hides it from listings and search. See [Withdrawing a version](/registry/upload/what-happens-next#withdrawing-a-version).
+
+### Why can't I use a licence that requires attribution, like CC BY?
+
+For now the Registry accepts only public-domain licences (CC0 1.0 and PDDL 1.0). This keeps reuse simple for everyone. You'll still be credited on the set's page.
+
+{/* TODO: update if more licences are added. */}
+
+### What should I use as my `mapping_set_id`?
+
+A web address under your organisation's control that won't change, for example `https://your-organisation.org/mappings/lab-tests`. It doesn't need to open a working page; it just needs to be unique and permanent.
+
+### Does the Registry check that my OMOP concept IDs are valid?
+
+No. It checks the format, not the content. Check your concepts against the OMOP vocabulary version you use before uploading.
+
+### I uploaded a file and it failed. Is anything saved?
+
+No. A failed import saves nothing except its list of issues, so you can fix them and try again.
+
+### Can I upload from a script or pipeline?
+
+Yes, the upload is available through the Registry's API. [Contact us](/registry/help) for details.

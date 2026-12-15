@@ -1,0 +1,46 @@
+import { Callout } from 'nextra/components'
+
+# Carrot Registry
+
+The **Carrot Registry** is a free, public library of **mappings**: records that say "this code in my data means the same as that code in a standard vocabulary".
+
+For example, a Trusted Research Environment (TRE) might hold a local lab test code `HB01`. Someone has already worked out that `HB01` means the OMOP concept `3000963` (_Hemoglobin [Mass/volume] in Blood_). That small piece of knowledge took time to produce. The Registry is where it can be shared, so the next team doesn't have to work it out again.
+
+## What you can do with the Registry
+
+- **Search** for mappings other teams have published, by code, label or vocabulary. No login needed.
+- **Download** any published set of mappings as a file you can use in your own pipeline.
+- **Publish** your own mappings, either by uploading a file or directly from Carrot Mapper.
+- **Get credit** for your work: every set shows who made it, which version it is, and the licence it is shared under.
+
+## Who it is for
+
+- **TREs and Secure Data Environments (SDEs)** converting data into the OMOP Common Data Model from a source code/term list.
+- **Data engineers and data managers** who build and maintain code lists and mapping tables.
+- **Researchers and clinical coders** who want to check how others have mapped a code or a source term.
+- **Anyone** who has a spreadsheet of "our code → standard code" and is willing to share it.
+
+## How it works, in one minute
+
+1. You prepare a file of mappings. It is a normal table (one mapping per row) with a few short lines of information at the top. The format is called **SSSOM**. If you have a CSV, you are most of the way there; see [Turning a CSV into SSSOM](/registry/upload/from-csv).
+2. You upload it to the Registry. The Registry checks it and tells you clearly if anything needs fixing.
+3. Once published, your mappings are public, searchable and downloadable, with your name and version attached.
+
+<Callout type="info">
+**New to SSSOM?** Don't worry. The minimum file needs only **4 columns** and **4 lines** of information at the top. Read [SSSOM in five minutes](/registry/sssom-explained), then [The minimum file](/registry/upload/minimum-file).
+</Callout>
+
+## Who runs it
+
+The Registry is part of [Carrot](https://github.com/Health-Informatics-UoN/carrot-mapper), an open-source toolkit for mapping health data to OMOP, developed by the Health Informatics team at the University of Nottingham. It is free to search and free to publish to.
+
+## Where to start
+
+| I want to…                         | Go to                                                                                         |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| Understand why I should share      | [Why share your mappings](/registry/why-share)                                                     |
+| Check it is safe to share          | [Is it safe to share?](/registry/is-it-safe)                                                       |
+| Upload my mappings today           | [The minimum file](/registry/upload/minimum-file), then [How to upload](/registry/upload/how-to-upload) |
+| Convert a CSV or spreadsheet       | [Turning a CSV into SSSOM](/registry/upload/from-csv)                                              |
+| Find mappings to reuse             | [Finding and reusing mappings](/registry/find-and-reuse)                                           |
+| Ask a question or report a problem | [Get help](/registry/help)                                                                         |

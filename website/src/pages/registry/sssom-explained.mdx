@@ -1,0 +1,84 @@
+import { Callout } from 'nextra/components'
+
+# SSSOM in five minutes
+
+You don't need to read the SSSOM specification to use the Registry. This page explains everything you need.
+
+## An SSSOM file is a table with a short note on top
+
+Think of it as two parts:
+
+1. **The note on top (the "metadata").** A few lines, each starting with `#`, that describe the whole file: what it is called, which version it is, and the licence.
+2. **The table.** One row per mapping, with columns separated by tabs.
+
+```text
+# mapping_set_title: My TRE lab test codes to OMOP     ← the note on top
+# mapping_set_version: "1.0.0"
+# ...
+subject_id    predicate_id      object_id      mapping_justification   ← the table
+mytre:HB01    skos:exactMatch   OMOP:3000963   semapv:ManualMappingCuration
+```
+
+That is all. The rest of this page explains the words used.
+
+## A mapping is a sentence
+
+Every row is a simple sentence: **this** (subject) **means the same as** (predicate) **that** (object), **and here is how we know** (justification).
+
+| Part          | Column                  | Plain meaning                     | Example                                             |
+| ------------- | ----------------------- | --------------------------------- | --------------------------------------------------- |
+| Subject       | `subject_id`            | Your code, the thing being mapped | `mytre:HB01`                                        |
+| Predicate     | `predicate_id`          | How the two codes relate          | `skos:exactMatch` ("means exactly the same as")     |
+| Object        | `object_id`             | The code you mapped it to         | `OMOP:3000963`                                      |
+| Justification | `mapping_justification` | How the mapping was made          | `semapv:ManualMappingCuration` ("a person decided") |
+
+## Codes are written as `prefix:code`
+
+Each code is written with a short **prefix** in front, followed by a colon, for example `OMOP:3000963` or `mytre:HB01`.
+
+The prefix tells people _which code list_ the code comes from. On its own, `3000963` could mean anything. `OMOP:3000963` clearly means OMOP concept 3000963.
+
+You declare what each prefix stands for once, at the top of the file, in a short list called the `curie_map`:
+
+```yaml
+# curie_map:
+#   OMOP: https://athena.ohdsi.org/search-terms/terms/
+#   mytre: https://example.org/my-tre/codes/
+```
+
+Each prefix points to a web address that the code can be added to. For OMOP, `OMOP:3000963` becomes `https://athena.ohdsi.org/search-terms/terms/3000963`, which is that concept's page in Athena.
+
+<Callout type="info">
+**Your own local codes don't need a real web page.** Pick a short prefix (for example your TRE's name) and a web address you control, such as your organisation's website followed by a path. It acts as a unique label for your code list. It doesn't have to open anything.
+</Callout>
+
+## Choosing a predicate
+
+The predicate says how close the match is. Most people only need these five:
+
+| Predicate           | Use it when                                                           |
+| ------------------- | --------------------------------------------------------------------- |
+| `skos:exactMatch`   | The two codes mean the same thing and can be used interchangeably     |
+| `skos:closeMatch`   | They are close enough to swap in most cases, but not exactly the same |
+| `skos:broadMatch`   | The standard code is **broader** than yours (yours is more specific)  |
+| `skos:narrowMatch`  | The standard code is **narrower** than yours (yours is more general)  |
+| `skos:relatedMatch` | They are related, but neither is a substitute for the other           |
+
+If you're not sure, `skos:exactMatch` is what most "source code → OMOP concept" tables mean. The full list is in [Rules and checks](/registry/rules#predicates).
+
+## Choosing a justification
+
+The justification says how the mapping was made. Be honest: it helps others decide how much to trust it.
+
+| Justification                  | Use it when                                               |
+| ------------------------------ | --------------------------------------------------------- |
+| `semapv:ManualMappingCuration` | A person chose or checked the mapping                     |
+| `semapv:LexicalMatching`       | It was matched automatically by comparing names or labels |
+| `semapv:MappingReview`         | An existing mapping was reviewed and confirmed by someone |
+| `semapv:UnspecifiedMatching`   | You don't know how it was made                            |
+
+The full list is in [Rules and checks](/registry/rules#justifications).
+
+## What about all the other SSSOM fields?
+
+SSSOM has many optional fields (confidence scores, authors, dates, comments and more). They are all **optional**. Add them if you have the information; leave them out if you don't. The Registry stores any extra columns you include, even ones it doesn't recognise. See [Recommended extras](/registry/upload/minimum-file#recommended-extras).

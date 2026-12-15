@@ -1,0 +1,120 @@
+import { Callout } from 'nextra/components'
+
+# The minimum file
+
+This is the smallest file the Registry will accept: **4 lines of information at the top** (plus the `curie_map`, which lists your prefixes) and **4 columns**. You can copy it and replace the values with your own.
+
+```text filename="lab-tests.sssom.tsv"
+# curie_map:
+#   OMOP: https://athena.ohdsi.org/search-terms/terms/
+#   mytre: https://example.org/my-tre/codes/
+# mapping_set_id: https://example.org/my-tre/mappings/lab-tests
+# mapping_set_version: "1.0.0"
+# mapping_set_title: My TRE lab test codes to OMOP
+# license: https://creativecommons.org/publicdomain/zero/1.0/
+subject_id	predicate_id	object_id	mapping_justification
+mytre:HB01	skos:exactMatch	OMOP:3000963	semapv:ManualMappingCuration
+mytre:GLU02	skos:exactMatch	OMOP:3004501	semapv:ManualMappingCuration
+```
+
+### Recommended: add labels
+
+Add `subject_label` and `object_label` columns with the names of the two codes. They are optional, but they make your mappings far easier to search and to check by eye. This is the file we suggest most people start from:
+
+```text filename="lab-tests.sssom.tsv"
+# curie_map:
+#   OMOP: https://athena.ohdsi.org/search-terms/terms/
+#   mytre: https://example.org/my-tre/codes/
+# mapping_set_id: https://example.org/my-tre/mappings/lab-tests
+# mapping_set_version: "1.0.0"
+# mapping_set_title: My TRE lab test codes to OMOP
+# license: https://creativecommons.org/publicdomain/zero/1.0/
+subject_id	subject_label	predicate_id	object_id	object_label	mapping_justification
+mytre:HB01	Haemoglobin	skos:exactMatch	OMOP:3000963	Hemoglobin [Mass/volume] in Blood	semapv:ManualMappingCuration
+mytre:GLU02	Glucose (serum)	skos:exactMatch	OMOP:3004501	Glucose [Mass/volume] in Serum or Plasma	semapv:ManualMappingCuration
+```
+
+<Callout type="warning">
+The gaps between columns in the table **must be tab characters**, not spaces. If you copy this from a web page, your editor may turn tabs into spaces. If in doubt, use the [spreadsheet or script method](/registry/upload/from-csv).
+</Callout>
+
+## The four things at the top (and why)
+
+| Line                  | Required?                                    | Why the Registry needs it                                                                                                                                                                                       |
+| --------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mapping_set_id`      | **Yes**                                      | A permanent, unique ID for your set. It is how people cite it, and how new versions are linked to old ones. Use a web address you control (it doesn't need to open a page). Choose carefully: it never changes. |
+| `mapping_set_version` | **Yes**                                      | Lets you publish corrections without breaking anyone who used an earlier version. Use `1.0.0` style or a date (`2026-12-14`). **Put it in quotes.**                                                             |
+| `mapping_set_title`   | **Yes** (first version)                      | A human-readable name shown in search results. Later versions keep the first version's title.                                                                                                                   |
+| `license`             | **Yes**                                      | Tells others they may reuse your work. Use one of the [accepted licences](#accepted-licences).                                                                                                                  |
+| `curie_map`           | **Yes**, if you use prefixes (almost always) | Says what each prefix (like `OMOP` or `mytre`) stands for. Every prefix you use in the table must be listed, except `skos`, `semapv`, `owl`, `rdf`, `rdfs`, `xsd`, `sssom` and `linkml`, which are built in.    |
+
+### Accepted licences
+
+Write the licence as a web address. Any of these forms is recognised:
+
+| Licence               | Address to use                                       |
+| --------------------- | ---------------------------------------------------- |
+| CC0 1.0 (recommended) | `https://creativecommons.org/publicdomain/zero/1.0/` |
+| PDDL 1.0              | `https://opendatacommons.org/licenses/pddl/1.0/`     |
+
+The SPDX forms (`https://spdx.org/licenses/CC0-1.0` and `https://spdx.org/licenses/PDDL-1.0`) work too.
+
+## The four required columns (and why)
+
+| Column                  | Why the Registry needs it                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `subject_id`            | Your code. Without it, there is nothing to look up.                                                           |
+| `predicate_id`          | How close the match is. "Exactly the same" and "roughly similar" lead to very different decisions downstream. |
+| `object_id`             | The code you mapped to.                                                                                       |
+| `mapping_justification` | How the mapping was made. Others need this to judge how far to trust it.                                      |
+
+Every row must have a value in all four. Columns can be in any order.
+
+<Callout type="info">
+Only these four columns are required. Everything else, including `subject_label` and `object_label`, is optional.
+</Callout>
+
+## Recommended extras
+
+None of these are required. Add any you have.
+
+**At the top of the file:**
+
+| Line                      | What it is                                                                          | Example                                   |
+| ------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------- |
+| `mapping_set_description` | A sentence or two about the set: what data, which project                           | `Lab tests from our 2025 OMOP conversion` |
+| `creator_id`              | Who made the set, as ORCID iDs (add `orcid: https://orcid.org/` to the `curie_map`) | see below                                 |
+| `creator_label`           | Creators' names                                                                     | see below                                 |
+| `publication_date`        | When the set was released                                                           | `2026-12-14`                              |
+| `object_source_version`   | Which version of the target vocabulary you used                                     | `v5.0 30-AUG-24`                          |
+
+```yaml
+# creator_id:
+#   - orcid:0000-0002-1825-0097
+# creator_label:
+#   - Jane Smith
+```
+
+**In the table:**
+
+| Column                          | What it is                                                           | Example                         |
+| ------------------------------- | -------------------------------------------------------------------- | ------------------------------- |
+| `subject_label`, `object_label` | The names of the two codes                                           | `Haemoglobin`                   |
+| `confidence`                    | How sure you are, from 0 to 1                                        | `0.95`                          |
+| `author_id`                     | Who made this mapping (ORCID). Separate several with a vertical bar. | `orcid:0000-0002-1825-0097`     |
+| `reviewer_id`                   | Who checked it                                                       | `orcid:0000-0002-1825-0097`     |
+| `mapping_date`                  | When it was made, as YYYY-MM-DD                                      | `2026-11-30`                    |
+| `comment`                       | Any note                                                             | `Units differ: mmol/L vs mg/dL` |
+
+You may also add **your own columns**. The Registry keeps them and shows a gentle warning; they never cause an upload to fail.
+
+## Common mistakes
+
+| Mistake                                                 | Fix                                                                                                                |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `mapping_set_version: 1.0`                              | Use three parts and quotes: `"1.0.0"`                                                                              |
+| Using a prefix not listed in `curie_map`                | Add it to the `curie_map`                                                                                          |
+| `OMOP` listed with a different address                  | Use exactly `https://athena.ohdsi.org/search-terms/terms/` (see [Reserved prefixes](/registry/rules#reserved-prefixes)) |
+| Spaces instead of tabs                                  | Save as "tab-separated" from your spreadsheet, or use the script                                                   |
+| Saved as `.csv` or `.txt`                               | Rename to `.sssom.tsv`                                                                                             |
+| An empty `predicate_id` or `mapping_justification` cell | Every row needs all four required columns filled in                                                                |
