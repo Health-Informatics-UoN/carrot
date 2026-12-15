@@ -1,0 +1,41 @@
+import { Callout } from 'nextra/components'
+
+# What can be uploaded
+
+## In short
+
+You can upload **one file per mapping set**, in **SSSOM format** (a tab-separated table with a short metadata note on top), where **each row links one code to another code**.
+
+## What kinds of mappings?
+
+Any mapping between two coded concepts, for example:
+
+- local lab, diagnosis, procedure or medication codes → OMOP concepts
+- one standard to another (for example Read codes → SNOMED CT, ICD-10 → OMOP)
+- local data dictionary fields or values → standard concepts
+- mappings between two local code lists
+
+The target does **not** have to be OMOP. Any code list works, as long as each code is written as `prefix:code` and the prefix is declared at the top of the file.
+
+## What is not accepted
+
+| Not accepted                                                         | Why                                                                                                                                                    |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A row with only text on one side, for example `HB01 → "Haemoglobin"` | Both sides must be codes so that mappings can be linked and searched. (SSSOM calls these "literal mappings".)                                          |
+| CSV, Excel (`.xlsx`) or JSON files                                   | Upload a tab-separated file named `.tsv` or `.sssom.tsv`. Converting is quick: see [Turning a CSV into SSSOM](/registry/upload/from-csv).                   |
+| A table without the metadata note on top                             | The Registry needs to know the set's ID, version and licence. A separate metadata file is not supported; the note must be at the top of the same file. |
+| Restrictive licences (for example "non-commercial only")             | The Registry currently hosts only open, public-domain sets: **CC0 1.0** or **PDDL 1.0**.                                                               |
+| Patient data or anything identifying                                 | See [Is it safe to share?](/registry/is-it-safe)                                                                                                            |
+| Files larger than 30 MB                                              | Split very large sets into smaller ones, or contact us.                                                                                                |
+
+## File requirements at a glance
+
+- File name ends in `.tsv` or `.sssom.tsv`
+- Saved as **UTF-8** text
+- Columns separated by **tabs**
+- No bigger than **30 MB**
+- Metadata lines at the top, each starting with `#`
+
+<Callout type="info">
+Already using Carrot Mapper? You don't need to make a file at all. You can publish a scan report's mappings straight to the Registry. See [Publishing from Carrot Mapper](/registry/carrot-mapper).
+</Callout>

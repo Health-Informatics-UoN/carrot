@@ -1,0 +1,174 @@
+import { Callout } from 'nextra/components'
+
+# Rules and checks
+
+This page lists every rule the Registry checks, for when you need the detail. You don't need to read it before your first upload: the Registry explains each problem, with its line number, when it finds one.
+
+<Callout type="info">
+**Errors** stop the upload; nothing is saved. **Warnings** are for information only and never stop an upload.
+</Callout>
+
+## The file
+
+| Rule                                       | Limit                                                                                                                        |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| File name ends in                          | `.tsv` or `.sssom.tsv`                                                                                                       |
+| Maximum file size                          | 30 MB                                                                                                                        |
+| Text encoding                              | UTF-8 (a byte order mark is accepted, with a warning)                                                                        |
+| Column separator                           | Tab                                                                                                                          |
+| Metadata                                   | `#` lines at the top of the file, written as YAML (`name: value`). Maximum 1 MB. YAML aliases (`&` and `*`) are not allowed. |
+| Values containing tabs, line breaks or `"` | Wrap them in double quotes, and double any quote inside (`""`). Spreadsheets do this for you.                                |
+
+## Set details (the top of the file)
+
+| Field                            | Rule                                                                                                                                                                                                 |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mapping_set_id`                 | Required. Up to 500 characters. Must not be the ID of a Carrot scan report on this Carrot instance (publish those from the scan report). Can't be the ID of a set owned by someone else.             |
+| `mapping_set_version`            | Required. `MAJOR.MINOR.PATCH` (each part up to 9 digits, no leading zeros) or a real date `YYYY-MM-DD`. Up to 100 characters. See [version rules](/registry/upload/new-versions#version-numbering-rules). |
+| `mapping_set_title`              | Required for the first version. Up to 500 characters. Later versions keep the first version's title.                                                                                                 |
+| `license`                        | Required. Must be CC0 1.0 or PDDL 1.0 (see [accepted licences](/registry/upload/minimum-file#accepted-licences)).                                                                                         |
+| `curie_map`                      | Every prefix used in the file must be declared here (except built-in ones). See [prefixes](#prefixes).                                                                                               |
+| Other SSSOM fields               | Checked against the official SSSOM 1.0 schema, for example `publication_date` must be a date.                                                                                                        |
+| Fields that aren't part of SSSOM | Kept, with a warning. To declare your own fields properly, use SSSOM's `extension_definitions`.                                                                                                      |
+
+<Callout type="info">
+**Quote your version number.** Without quotes, `1.0` is read as a number. The Registry warns you when it has to guess. Writing `"1.0.0"` avoids any doubt.
+</Callout>
+
+## The table
+
+| Rule                  | Details                                                                                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Required columns      | `subject_id`, `predicate_id`, `object_id`, `mapping_justification`, filled in on every row                                                |
+| Column names          | Each column only once. Unrecognised columns are kept, with a warning.                                                                     |
+| Row length            | Every row has the same number of values as the header                                                                                     |
+| At least one mapping  | An empty table is refused                                                                                                                 |
+| No duplicate rows     | Two rows with the same subject, predicate, predicate modifier, object and justification are refused                                       |
+| Codes                 | Written as `prefix:code`, with the prefix declared in the `curie_map`. Full web addresses (`https://…`) are not accepted in code columns. |
+| Both sides are codes  | Rows with text in place of a code ("literal mappings") are not supported                                                                  |
+| Lists                 | For fields that allow several values (such as `author_id`), separate values with a vertical bar character                                 |
+| `confidence`          | A number from 0 to 1                                                                                                                      |
+| `mapping_date`        | A date, YYYY-MM-DD                                                                                                                        |
+| `mapping_cardinality` | `1:1`, `1:n`, `n:1`, `1:0`, `0:1` or `n:n`. (If a spreadsheet turned `1:1` into a time like `01:01`, the Registry fixes it.)              |
+| Length limits         | Codes up to 1,000 characters once expanded to a full address; types and categories up to 255                                              |
+
+## Prefixes
+
+Every code is written as `prefix:code`. The prefix must be listed in the `curie_map` at the top of the file, with the web address it stands for.
+
+**Built-in prefixes** don't need declaring, and must not be given a different address: `skos`, `semapv`, `owl`, `rdf`, `rdfs`, `xsd`, `sssom`, `linkml`.
+
+### Reserved prefixes
+
+The Registry reserves the names below so that, for example, `OMOP:3000963` always means the same thing. If you use one of these names, declare it with **exactly** this address. Otherwise the whole file is refused.
+
+| Prefix     | Address                                                                 |
+| ---------- | ----------------------------------------------------------------------- |
+| `OMOP`     | `https://athena.ohdsi.org/search-terms/terms/`                          |
+| `SNOMED`   | `http://snomed.info/id/`                                                |
+| `ICD10`    | `https://icd.who.int/browse10/2019/en#/`                                |
+| `ICD10CM`  | `https://www.icd10data.com/search?s=`                                   |
+| `ICD9CM`   | `http://icd9cm.chrisendres.com/index.php?action=search&srchtext=`       |
+| `LOINC`    | `https://loinc.org/`                                                    |
+| `RxNorm`   | `https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&searchTerm=`       |
+| `ATC`      | `http://www.whocc.no/atc_ddd_index/?code=`                              |
+| `MeSH`     | `http://id.nlm.nih.gov/mesh/`                                           |
+| `HCPCS`    | `http://purl.bioontology.org/ontology/HCPCS/`                           |
+| `CPT4`     | `https://www.aapc.com/codes/cpt-codes/`                                 |
+| `NDC`      | `http://www.hipaaspace.com/Medical_Billing/Coding/National.Drug.Codes/` |
+| `Read`     | `https://carrot.ac.uk/registry/vocabularies/Read/`                      |
+| `OPCS4`    | `https://carrot.ac.uk/registry/vocabularies/OPCS4/`                     |
+| `ICDO3`    | `https://carrot.ac.uk/registry/vocabularies/ICDO3/`                     |
+| `dmd`      | `https://carrot.ac.uk/registry/vocabularies/dm%2Bd/`                    |
+| `orcid`    | `https://orcid.org/`                                                    |
+| `oboInOwl` | `http://www.geneontology.org/formats/oboInOwl#`                         |
+| `carrot`   | `https://carrot.ac.uk/registry/terms/`                                  |
+
+You may use a **different name** for one of these addresses (for example `athena:` for OMOP). The Registry recognises the address and stores your codes under the standard name, so they link up with everyone else's.
+
+The Registry also remembers prefixes from earlier uploads. If someone has already registered a prefix name for one address, using the same name for a **different** address is an error on the rows that use it. Choose a distinctive name for your own codes, for example your organisation's name.
+
+## Predicates
+
+`predicate_id` must be one of:
+
+| Predicate             | Meaning                                                        | Recommended |
+| --------------------- | -------------------------------------------------------------- | ----------- |
+| `skos:exactMatch`     | Can be used interchangeably                                    | ✓           |
+| `skos:closeMatch`     | Similar enough to swap in some contexts                        | ✓           |
+| `skos:broadMatch`     | The object is broader than the subject                         | ✓           |
+| `skos:narrowMatch`    | The object is narrower than the subject                        | ✓           |
+| `skos:relatedMatch`   | Associated in some unspecified way                             | ✓           |
+| `owl:equivalentClass` | Logically equivalent classes                                   |             |
+| `owl:sameAs`          | The same individual                                            |             |
+| `rdfs:subClassOf`     | The subject is a subclass of the object                        |             |
+| `oboInOwl:hasDbXref`  | A weak cross-reference (declare `oboInOwl` in the `curie_map`) |             |
+
+## Justifications
+
+`mapping_justification` must be one of:
+
+| Justification                                | Meaning                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------ |
+| `semapv:ManualMappingCuration`               | Made by a person                                                               |
+| `semapv:LexicalMatching`                     | Made by comparing names or labels                                              |
+| `semapv:LexicalSimilarityThresholdMatching`  | Made when name similarity passed a threshold                                   |
+| `semapv:SemanticSimilarityThresholdMatching` | Made when meaning similarity (for example from an AI model) passed a threshold |
+| `semapv:LogicalReasoning`                    | Worked out by a logical reasoner                                               |
+| `semapv:CompositeMatching`                   | Made using a combination of methods                                            |
+| `semapv:MappingChaining`                     | Worked out by chaining other mappings (A→B and B→C gives A→C)                  |
+| `semapv:MappingReview`                       | Reviewed and confirmed by a reviewer                                           |
+| `semapv:UnspecifiedMatching`                 | Unknown                                                                        |
+
+## Who can do what
+
+| Action                                                | Who                                                         |
+| ----------------------------------------------------- | ----------------------------------------------------------- |
+| Search, view and download published or withdrawn sets | Anyone                                                      |
+| Upload a new set                                      | Anyone signed in                                            |
+| Add a version to a set                                | The person who uploaded the set                             |
+| See, publish or withdraw a draft                      | Its publisher, the set's owner, and Registry administrators |
+| Withdraw a published version                          | Its publisher, the set's owner, and Registry administrators |
+| Delete a version                                      | Nobody: versions are never deleted                          |
+
+## What the Registry does not check
+
+- whether each mapping is **correct**
+- whether codes **exist** in their vocabulary (for example, whether an OMOP concept ID is real or still valid)
+- whether labels match their codes
+
+These are the publisher's responsibility. The Registry makes it easy for others to see who made a mapping and how, so they can judge for themselves.
+
+## Error messages
+
+| Message code                                           | What it means                                          | How to fix it                                                           |
+| ------------------------------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `invalid_file_type`                                    | Wrong file name ending                                 | Rename to `.sssom.tsv`                                                  |
+| `file_too_large`                                       | Over 30 MB                                             | Split the set, or contact us                                            |
+| `invalid_encoding`                                     | Not UTF-8                                              | Re-save as UTF-8 (see [Turning a CSV into SSSOM](/registry/upload/from-csv)) |
+| `missing_metadata`                                     | No `#` lines at the top                                | Add the metadata block                                                  |
+| `invalid_metadata`                                     | The `#` lines aren't valid YAML                        | Check spacing and colons; quote values containing `:` or `#`            |
+| `missing_metadata_slot`                                | A required top line is missing                         | Add the field named in the message                                      |
+| `invalid_set_version`                                  | Version not in `1.0.0` or `YYYY-MM-DD` form            | Fix the version and quote it                                            |
+| `set_version_exists`                                   | That version is already used                           | Use a higher version                                                    |
+| `set_version_not_newer`                                | Lower than an existing version                         | Use a higher version                                                    |
+| `set_version_scheme_mismatch`                          | Mixing `1.0.0`-style and dates                         | Keep the same style as earlier versions                                 |
+| `version_in_flight`                                    | That version is already being imported                 | Wait for the earlier upload to finish                                   |
+| `set_uri_not_owned`                                    | Someone else owns this set ID                          | Use a different `mapping_set_id`                                        |
+| `set_uri_reserved`                                     | The ID belongs to a Carrot scan report                 | Publish from the scan report in Carrot Mapper                           |
+| `license_not_allowed`                                  | The licence isn't accepted                             | Use CC0 1.0 or PDDL 1.0                                                 |
+| `missing_column`                                       | A required column is missing                           | Add it                                                                  |
+| `duplicate_column`                                     | A column appears twice                                 | Remove one                                                              |
+| `missing_value`                                        | A required cell is empty, or a side is text not a code | Fill it in with a `prefix:code`                                         |
+| `row_length`                                           | Wrong number of values on a row                        | Check for stray tabs or unquoted line breaks                            |
+| `invalid_curie`                                        | A code isn't in `prefix:code` form                     | Add the prefix; don't use a full web address                            |
+| `undeclared_prefix`                                    | A prefix isn't in the `curie_map`                      | Add it to the `curie_map`                                               |
+| `prefix_conflict`                                      | A prefix name already means a different address        | Use the reserved address, or choose another name                        |
+| `builtin_prefix_redefined`                             | A built-in prefix was given another address            | Remove it from the `curie_map`                                          |
+| `invalid_namespace`                                    | A `curie_map` address isn't a web address              | Use a full `http://` or `https://` address                              |
+| `unknown_predicate`                                    | Predicate not in the accepted list                     | See [Predicates](#predicates)                                           |
+| `unknown_justification`                                | Justification not in the accepted list                 | See [Justifications](#justifications)                                   |
+| `duplicate_mapping`                                    | The same mapping appears twice                         | Remove the repeat                                                       |
+| `invalid_number` / `invalid_date` / `schema_violation` | A value has the wrong form                             | Read the message for the field and expected form                        |
+| `value_too_long`                                       | A value is longer than allowed                         | Shorten it                                                              |
+| `no_mappings`                                          | The table has no rows                                  | Add mappings                                                            |

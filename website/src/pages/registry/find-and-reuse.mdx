@@ -1,0 +1,47 @@
+import { Callout } from 'nextra/components'
+
+# Finding and reusing mappings
+
+No account is needed to search, view or download.
+
+## Searching
+
+From the Registry home page you can:
+
+- **Search mappings** by code or label, for example `HB01`, `haemoglobin` or `3000963`.
+- **Browse mapping sets** to see everything a team has published.
+- **Look up a code** to see every published mapping that uses it, across all sets.
+
+Search only shows **published** versions. Drafts and withdrawn versions are not included.
+
+## Judging a mapping
+
+Each mapping shows:
+
+- **how close** the match is (the predicate, for example _exact match_)
+- **how it was made** (the justification, for example _manual mapping curation_)
+- **who made it**, and when, if the publisher included that
+- **which set and version** it belongs to
+
+A set's page also shows a newer version if one exists.
+
+<Callout type="warning">
+The Registry checks that files are well formed, not that mappings are clinically correct. Always review mappings before using them in your own work, especially for clinical or safety-critical uses.
+</Callout>
+
+## Downloading
+
+On any mapping set's page you can download a version as an SSSOM file. It's the same file the publisher uploaded. You can open it in a spreadsheet or load it with SSSOM tools, such as [sssom-py](https://github.com/mapping-commons/sssom-py).
+
+## Reusing and crediting
+
+Published sets are currently shared under public-domain licences (CC0 1.0 or PDDL 1.0), so you can reuse them for any purpose without asking.
+
+Crediting the publisher isn't required, but it's good practice and it encourages others to share. When you use a set, please cite:
+
+```text
+<Creators>. <Mapping set title>, version <version>. Carrot Registry.
+<mapping_set_id>. Accessed <date>.
+```
+
+{/* TODO: replace with the recommended citation format, and DOI if added. */}

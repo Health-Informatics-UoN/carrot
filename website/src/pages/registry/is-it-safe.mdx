@@ -1,0 +1,44 @@
+import { Callout } from 'nextra/components'
+
+# Is it safe to share?
+
+This page is written for TRE and SDE teams, and for the information governance colleagues they may need to check with.
+
+## Mappings are not patient data
+
+A mapping says "code A means the same as code B". It describes **code lists**, not people. A typical mapping file contains:
+
+- codes and their labels (for example `HB01`, "Haemoglobin")
+- the standard codes they map to
+- how and when the mapping was made, and by whom
+
+It should **never** contain patient records, values, counts, free text from records, or anything that could identify a person.
+
+<Callout type="warning">
+**Before uploading, check that your file contains no personal data.** Watch out for:
+- labels or comments copied from free-text fields that might include names, dates or locations of individuals
+- very rare local codes whose label alone could point to an individual
+- counts or frequencies (these are not needed and should not be included)
+</Callout>
+
+## Licensed vocabularies
+
+Some vocabularies have licence terms of their own (for example CPT4, or some SNOMED CT content). By publishing you confirm you have the right to share any codes and labels in your file. If you're unsure, you can usually leave out the **labels** of the licensed codes and keep only the codes.
+
+## What publishing means
+
+- **Public.** A published version can be seen and downloaded by anyone, without logging in.
+- **Open licence.** Mappings are shared under an open public-domain licence (currently CC0 1.0 or PDDL 1.0), so anyone may reuse them for any purpose.
+- **Permanent.** A published version cannot be edited or deleted. To fix something, publish a new version. You can **withdraw** a version: it is then hidden from listings and search, but people who already downloaded it keep their copy.
+- **No accuracy guarantee.** The Registry checks that a file is well formed. It does **not** check whether each mapping is clinically correct.
+- **You keep ownership.** Publishing does not transfer ownership of your work.
+
+The full terms are on the Registry Terms page (`REGISTRY_URL/terms`). You accept them each time you publish.
+
+## Not ready to go public?
+
+Upload as a **draft**. A draft goes through all the same checks but is visible only to you (and Registry administrators). You can publish it later, when you're ready. See [What happens after you upload](/registry/upload/what-happens-next#draft-or-published).
+
+## Something published that shouldn't be?
+
+If you find personal data, restricted content, or anything that infringes your rights, contact us at `CONTACT_EMAIL`. We will review it and may withdraw it.

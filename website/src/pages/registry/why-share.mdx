@@ -1,0 +1,49 @@
+import { Callout } from 'nextra/components'
+
+# Why share your mappings
+
+Mapping local codes to standard vocabularies is slow, skilled work. Across the UK, many TREs and SDEs are mapping the same kinds of data (lab tests, diagnoses, medications) to the same standards, often from scratch. Sharing that work is one of the simplest ways to save everyone time.
+
+## Save time, for you and for others
+
+- **Don't start from zero.** Before mapping a new dataset, search the Registry. Someone may already have mapped the same codes.
+- **Reuse your own work.** A mapping you publish today can be pulled straight into your next project, or by another team in your organisation.
+- **Fewer repeated questions.** When a colleague asks "how did we map X?", you can send a link instead of digging through old spreadsheets.
+
+## Better, more consistent mappings
+
+- **Compare before you commit.** See how other teams mapped the same code. If three TREs agree, you can be more confident. If they disagree, that's worth knowing too.
+- **Consistency across studies.** Research that pulls data from several TREs works best when the same source code is mapped the same way everywhere.
+- **Transparency.** Each mapping records _how_ it was made (for example, by a person reviewing it, or by automatic text matching), so others can judge how much to rely on it.
+
+## Credit and recognition
+
+- **Your name on your work.** Each mapping set shows its creators. If you add your [ORCID iD](https://orcid.org), your work is linked to your research profile.
+- **Something citable.** Every mapping set has a permanent ID and a version number, so it can be referenced in papers, reports, data management plans and funding applications.
+- **Visible contribution.** Published mapping sets are evidence of your team's contribution to shared infrastructure, which funders and partners increasingly look for.
+
+{/* TODO: if DOIs (e.g. via Zenodo) are added, describe them here. */}
+
+## It follows the FAIR principles
+
+FAIR is a widely used set of principles for sharing research outputs. Publishing to the Registry makes your mappings FAIR without extra work:
+
+| Principle         | What it means                          | How the Registry does it                                                                   |
+| ----------------- | -------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **Findable**      | People can discover it                 | Every set is listed and every mapping is searchable by code and label                      |
+| **Accessible**    | People can get it                      | Anyone can view and download published sets, no login needed                               |
+| **Interoperable** | Machines and other tools can use it    | Files use SSSOM, an open community standard, with standard identifiers                     |
+| **Reusable**      | People know if and how they can use it | Every set has a clear open licence, a version, its creators, and how each mapping was made |
+
+## Why SSSOM?
+
+We chose **SSSOM** (Simple Standard for Sharing Ontological Mappings) because:
+
+- **It is just a table.** An SSSOM file is a tab-separated file you can open in Excel, Google Sheets or any text editor. No special software is needed.
+- **It is an open community standard**, maintained by the [Mapping Commons](https://mapping-commons.github.io/sssom/) community and used widely in biomedical data and ontology projects. You are not locked in to Carrot.
+- **It keeps the context a plain CSV loses:** who made the mapping, how it was made, how close the match is, and under what licence it can be reused.
+- **It is easy to start small.** Only a few fields are required. You can add more detail later, if you want to.
+
+<Callout type="info">
+A plain CSV of "our code, standard code" is useful inside your team. But once it leaves your team, nobody knows what the codes refer to, who made it, or whether they're allowed to reuse it. SSSOM adds exactly that missing information, and very little else.
+</Callout>

@@ -1,0 +1,34 @@
+import { Callout } from 'nextra/components'
+
+# Updating your mappings
+
+Published versions never change. This protects people who are already using them. To fix or extend your mappings, publish a **new version** of the same set.
+
+## How to publish a new version
+
+1. Make your changes to the file.
+2. Keep the **same** `mapping_set_id`.
+3. Raise the `mapping_set_version`, for example from `"1.0.0"` to `"1.1.0"`.
+4. Open your set's page in the Registry and choose **Upload New Version**.
+
+Each version is a complete copy of the set, not a list of changes. Include every mapping you want in the new version.
+
+## Version numbering rules
+
+| Rule                                                   | Example                                |
+| ------------------------------------------------------ | -------------------------------------- |
+| Use `MAJOR.MINOR.PATCH` **or** a date `YYYY-MM-DD`     | `1.2.0` or `2026-12-14`                |
+| Stick to the same style for all versions of a set      | Can't go from `1.0.0` to `2026-12-14`  |
+| Each new version must be higher than every earlier one | After `1.2.0`, `1.1.5` is refused      |
+| A version number can only be used once                 | Even if the earlier upload was a draft |
+
+A simple convention: raise the **last** number for small fixes (`1.0.1`), the **middle** number for added mappings (`1.1.0`), and the **first** number for big changes (`2.0.0`).
+
+## Things that stay the same across versions
+
+- **The title and description** come from the first version. If a later file has a different title, the Registry keeps the original and shows a warning.
+- **The owner.** Only the person who uploaded the first version can add new versions.
+
+<Callout type="info">
+Need to hand a set over to a colleague, or change its title? [Contact us](/registry/help).
+</Callout>

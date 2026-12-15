@@ -1,0 +1,51 @@
+import { Callout, Steps } from 'nextra/components'
+
+# How to upload
+
+<Callout type="info">
+You need a Carrot account to upload. Searching and downloading don't need an account.
+</Callout>
+
+{/* TODO: explain how people get an account. */}
+
+<Steps>
+
+### Sign in and open the Registry
+
+Go to `REGISTRY_URL` and sign in.
+
+### Choose "Upload SSSOM Mappings"
+
+You'll find the button on the Registry home page.
+
+To add a new version of a set you've already uploaded, open that set's page and choose **Upload New Version** instead. See [Updating your mappings](/registry/upload/new-versions).
+
+### Choose your file
+
+Select your `.tsv` or `.sssom.tsv` file. The Registry reads the top of the file straight away and shows you:
+
+- the set's ID, version, title and licence, as it understood them
+- any **errors** (must be fixed before you can upload) and **warnings** (worth reading, but won't stop you)
+
+Nothing is saved at this point. If there's an error, fix the file and choose it again.
+
+### Choose draft or published
+
+- **Published**: public as soon as the import finishes.
+- **Draft**: only you can see it. You can review it in the Registry and publish it later.
+
+### Read and accept the Registry Terms
+
+A short summary explains what publishing means (public, permanent, open licence, no warranty). Tick the box to accept the Registry Terms.
+
+### Upload
+
+Click **Upload**. The Registry now checks every row of your file in the background. You can close the window; you'll get a notification when it's finished. See [What happens after you upload](/registry/upload/what-happens-next).
+
+</Steps>
+
+<Callout type="info">
+**For developers:** uploads, checks and job status are also available through the Registry's API, so you can publish from a pipeline. The API reference is at `API_URL/v2/schema/swagger-ui/` (or ask us).
+</Callout>
+
+{/* TODO: confirm the public API docs URL, or remove the callout above. */}
