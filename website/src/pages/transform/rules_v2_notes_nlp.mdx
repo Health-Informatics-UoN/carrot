@@ -31,7 +31,9 @@ That can't describe tables such as `note` and `note_nlp`, whose records:
 - are one per source row, with no concept mapping driving them (`note`)
 - copy several other columns into each record (`note_text`, `lexical_variant`, ...)
 - carry fixed values (`nlp_system`, type concepts)
+- combine several columns into one field (`term_modifiers`) or flag excluded rows (`term_exists`)
 - link to records in another table (`note_nlp.note_id` to `note.note_id`)
+- look up vocabulary codes (such as SNOMED CT) directly at transformation time (`code_lookup`)
 
 The optional keys below cover these cases. Carrot Mapper writes them for tables
 set up as described in [Mapping notes and NLP
@@ -42,7 +44,8 @@ above. Rules that don't use them are transformed as before.
 <Callout type="info">
   The `note` and `note_nlp` tables are part of OMOP CDM v5.4, so run Carrot
   Transform with `--omop-ddl-file @carrot/config/OMOPCDM_postgresql_5.4_ddl.sql`.
-  The default DDL is CDM v5.3.
+  The default DDL is CDM v5.3. If your rules use `code_lookup`, also pass
+  `--vocabulary` (or set `VOCABULARY`).
 </Callout>
 
 ## `field_mappings`
@@ -58,7 +61,7 @@ Copies another source column into a destination field.
 Writes the same value into a destination field on every record.
 
 ```json
-"constant_mappings": { "note_type_concept_id": 32817, "nlp_system": "MedCAT 1.12" }
+"constant_mappings": { "note_type_concept_id": 32831, "nlp_system": "MedCAT 1.12" }
 ```
 
 ## `value_mappings`
@@ -77,10 +80,48 @@ as for any other field.
 ```
 
 Unlike `concept_mappings`, this doesn't create records: it fills one field of
-each record the block builds. Values that aren't listed (or are empty) leave the
-field at its default, which is 0 ("no matching concept") for required concept
-fields. How many records had a value with no concept is reported per table at
-the end of the run.
+each record the block builds. Non-string values from SQL sources (such as
+booleans or integers) are coerced to strings before lookup. Values that aren't
+listed (or are empty) leave the field at its default, which is `0` ("no matching
+concept") for required concept fields. How many records had a value with no
+concept is reported per table at the end of the run.
+
+## `joined_mappings`
+
+Fills a destination field from several source columns together — such as
+`note_nlp.term_modifiers` from negation, certainty, and experiencer columns.
+
+```json
+"joined_mappings": {
+  "term_modifiers": ["negation", "experiencer"]
+}
+```
+
+Each non-empty value is written as `column=value`, in the listed order,
+separated by `", "` — for example `negation=false, experiencer=patient`. Empty
+values and columns missing from the source are left out, and non-string values
+from SQL sources are coerced to strings.
+
+## `exclusion_flags`
+
+Sets a destination field according to whether a source row matches
+`exclude_values` — used for `note_nlp.term_exists`.
+
+```json
+"exclusion_flags": {
+  "term_exists": {
+    "exclude_values": { "negated": ["true", "1"], "subject": ["family"] },
+    "included": "Y",
+    "excluded": "N"
+  }
+}
+```
+
+Rows matching any column/value in `exclude_values` (trimmed, case-insensitive)
+get `"excluded"` (`"N"`); all other rows get `"included"` (`"Y"`). When
+`exclude_values` is empty, every row gets `"included"`. Matching uses the same
+rules as `derived_from`, so a term flagged `"N"` is never the source of a
+derived record.
 
 ## `record_key`
 
@@ -118,7 +159,7 @@ from the same source row, such as conditions derived from NLP output
   "table": "note_nlp",
   "exclude_values": { "negated": ["true", "1"], "subject": ["family"] },
   "fact_relationship": {
-    "domain_concept_id": 1111111,
+    "domain_concept_id": 19,
     "source_domain_concept_id": 2222222,
     "relationship_concept_id": 3333333,
     "reverse_relationship_concept_id": 4444444
@@ -127,25 +168,110 @@ from the same source row, such as conditions derived from NLP output
 ```
 
 - A derived record is only written if its source row produced at least one
-  record in `table`. If it didn't (for example the note_nlp record's note wasn't
-  found), the derived record is skipped.
+  record in `table`. If it didn't (for example the `note_nlp` record's note
+  wasn't found), the derived record is skipped.
 - `exclude_values` (optional) maps source columns to values that stop derived
-  records for a row, such as negated or family-history terms. Values are compared
-  ignoring case and surrounding spaces. The row's record in `table` is still
-  written.
+  records for a row, such as negated or family-history terms. Values are
+  compared ignoring case and surrounding spaces (non-string SQL values are
+  coerced to strings). The row's record in `table` is still written.
 - `fact_relationship` (optional) links each derived record to the record it came
   from, as two `fact_relationship` rows, one in each direction, following the CDM
   convention. A derived record is linked to the row's records with a matching
   concept (e.g. `note_nlp_concept_id` equal to `condition_concept_id`), or to all
   of the row's records in `table` if none match. `domain_concept_id` is the
   domain of the derived record and `source_domain_concept_id` the domain of the
-  record it came from. The IDs above are placeholders: the standard vocabularies
-  don't yet have concepts for these links, so Carrot Mapper only writes this key
-  when they're set.
+  record it came from. The standard vocabularies don't yet have concepts for
+  these links, so Carrot Mapper only writes this key when they're configured.
 
 For each source row, the tables records are derived from are written before the
 tables derived from them. Skipped derived records are reported per table at the
 end of the run, and aren't counted as rejected rows.
+
+## `code_lookup`
+
+On a `note_nlp` block, `code_lookup` declares that a source column holds codes
+from an OMOP vocabulary (such as SNOMED CT or RxNorm) rather than OMOP concept
+IDs, so Carrot Transform looks up each code against a vocabulary instead of
+requiring every code to be mapped individually in Carrot Mapper.
+
+```json
+"code_lookup": {
+  "source_field": "snomed_code",
+  "vocabulary_id": "SNOMED",
+  "derived_records": {
+    "person_id_mapping": { "source_field": "patient_id", "dest_field": "person_id" },
+    "date_mapping": { "source_field": "note_date" },
+    "type_concept_id": 32858,
+    "exclude_values": { "negated": ["true"] }
+  }
+}
+```
+
+`derived_records` may also include a `fact_relationship` object with a
+`domain_concept_ids` map (destination table name to domain concept ID) alongside
+`source_domain_concept_id`, `relationship_concept_id`, and
+`reverse_relationship_concept_id`.
+
+Before parsing the rules, Carrot Transform expands each `code_lookup` into the
+same rules Carrot Mapper would export had every code been mapped by hand:
+
+1. Distinct non-empty codes from `source_field` are looked up in `vocabulary_id`
+   (preferring valid concepts), following valid `"Maps to"` relationships to
+   standard concepts (a standard concept with no `"Maps to"` maps to itself).
+2. Each code's mappings are added to `concept_mappings` on the `note_nlp` block
+   (setting `note_nlp_concept_id` and `note_nlp_source_concept_id`), and a
+   `derived_from` block is added or updated in each standard concept's OMOP
+   domain table (`condition_occurrence`, `drug_exposure`, `device_exposure`,
+   `measurement`, `observation`, `procedure_occurrence`, `specimen`).
+3. Codes already present in `concept_mappings` (mapped by hand in Carrot Mapper)
+   keep their manual mappings.
+4. Codes with no standard concept still produce `note_nlp` records with
+   `note_nlp_concept_id = 0` (and their source concept ID if found, otherwise
+   `0`) and no derived records, and are reported as a warning. Concepts in
+   domains without a derived table only produce `note_nlp` records.
+
+### Supplying the vocabulary (`--vocabulary`)
+
+When a rules file uses `code_lookup`, pass `--vocabulary` (or set the
+`VOCABULARY` environment variable) to `carrot-transform run v2`:
+
+- **Athena vocabulary folder**: a directory containing `CONCEPT.csv` and
+  `CONCEPT_RELATIONSHIP.csv` (tab-separated as downloaded from Athena, or
+  comma-separated; `.csv`, `.tsv`, or `.txt`). Only the concepts and
+  relationships needed for the source codes are kept in memory.
+- **Database URL**: an SQLAlchemy database URL whose `concept` and
+  `concept_relationship` tables hold the OMOP vocabulary.
+
+If a rules file uses `code_lookup` and `--vocabulary` is not supplied, Carrot
+Transform stops with an error explaining what to pass.
+
+```bash
+carrot-transform run v2 \
+  --inputs ./inputs \
+  --rules-file ./rules_v2.json \
+  --person demographics \
+  --output ./output \
+  --omop-ddl-file @carrot/config/OMOPCDM_postgresql_5.4_ddl.sql \
+  --vocabulary ./athena_vocab
+```
+
+## Multi-column dates and note text
+
+- **Multi-column date normalisation**: when one source table feeds multiple
+  blocks with different `date_mapping` source columns (for example,
+  `nlp_datetime` on `note_nlp` and `note_date` on derived domain tables),
+  Carrot Transform validates and normalises all distinct date columns to
+  ISO-8601. When `nlp_datetime` is set as a fixed date in Carrot Mapper,
+  `nlp_date` and `nlp_datetime` are written via `constant_mappings` and
+  `date_mapping.dest_field` is empty (`[]`).
+- **Note text preservation**: CSV, S3, and MinIO sources are read with
+  `newline=""`, preserving line breaks inside quoted values (including `\r\n`)
+  so NLP character offsets stay aligned with `note_text`. In `.tsv` output
+  (local files and S3/MinIO), values containing a tab, line break, or double
+  quote are quoted (with embedded quotes doubled), so multi-line notes can be
+  read back with any tab-delimited CSV reader (such as PostgreSQL
+  `COPY ... (FORMAT csv, DELIMITER E'\t')`). Values without those characters are
+  written as before.
 
 ## Records without concept mappings
 
@@ -170,7 +296,7 @@ The concept IDs below are illustrative; check them against your vocabulary.
     "record_key": { "source_field": "note_ref" },
     "field_mappings": { "note_text": "text", "note_title": "title" },
     "constant_mappings": {
-      "note_type_concept_id": 32817,
+      "note_type_concept_id": 32831,
       "encoding_concept_id": 32678,
       "language_concept_id": 4180186
     },
@@ -184,42 +310,34 @@ The concept IDs below are illustrative; check them against your vocabulary.
 },
 "note_nlp": {
   "nlp.csv": {
-    "date_mapping": { "source_field": "note_date", "dest_field": ["nlp_datetime"] },
+    "date_mapping": { "source_field": "nlp_run_date", "dest_field": ["nlp_datetime"] },
     "references": { "note_id": { "table": "note", "source_field": "note_ref" } },
     "field_mappings": { "lexical_variant": "term", "snippet": "snippet", "offset": "term_offset" },
     "constant_mappings": { "nlp_system": "MedCAT 1.12" },
-    "concept_mappings": {
-      "snomed_code": {
-        "22298006": { "note_nlp_concept_id": [4329847], "note_nlp_source_concept_id": [4329847] },
-        "original_value": []
+    "joined_mappings": { "term_modifiers": ["negated", "experiencer"] },
+    "exclusion_flags": {
+      "term_exists": {
+        "exclude_values": { "negated": ["true"] },
+        "included": "Y",
+        "excluded": "N"
+      }
+    },
+    "concept_mappings": {},
+    "code_lookup": {
+      "source_field": "snomed_code",
+      "vocabulary_id": "SNOMED",
+      "derived_records": {
+        "person_id_mapping": { "source_field": "patient_id", "dest_field": "person_id" },
+        "date_mapping": { "source_field": "note_date" },
+        "type_concept_id": 32858,
+        "exclude_values": { "negated": ["true"] }
       }
     }
-  }
-},
-"condition_occurrence": {
-  "nlp.csv": {
-    "person_id_mapping": { "source_field": "patient_id", "dest_field": "person_id" },
-    "date_mapping": {
-      "source_field": "note_date",
-      "dest_field": ["condition_start_datetime", "condition_end_datetime"]
-    },
-    "concept_mappings": {
-      "snomed_code": {
-        "22298006": { "condition_concept_id": [4329847], "condition_source_concept_id": [4329847] },
-        "original_value": ["condition_source_value"]
-      }
-    },
-    "constant_mappings": { "condition_type_concept_id": 32858 },
-    "derived_from": { "table": "note_nlp", "exclude_values": { "negated": ["true"] } }
   }
 }
 ```
 
-## Not yet supported: `code_lookup`
-
-For an NLP table whose `note_nlp_concept_id` is set to **Codes from a vocabulary**
-in Carrot Mapper, the `note_nlp` block also has a `code_lookup` key, naming the
-column holding the codes and their vocabulary. Carrot Transform doesn't support
-it yet: it ignores the key, so those `note_nlp` records have no concepts and no
-records are derived from them. Until it's supported, use **Map column values**
-for `note_nlp_concept_id`.
+When codes are mapped manually in Carrot Mapper instead of using `code_lookup`,
+`concept_mappings` on `note_nlp` lists each mapped code, and each derived domain
+table (such as `condition_occurrence`) has its own block with `derived_from` and
+`constant_mappings` (e.g. `"condition_type_concept_id": 32858`).

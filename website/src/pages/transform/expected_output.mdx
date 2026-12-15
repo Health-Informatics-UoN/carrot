@@ -257,27 +257,34 @@ See [V2 rules for notes and NLP](/transform/rules_v2_notes_nlp).
 Fields are filled from the columns, fixed values and mapped values chosen in Carrot Mapper.
 The rules' `record_key` registers each note's new `note_id` under its key in the source data, so NLP records can be linked to it.
 
+Values containing tabs, line breaks, or double quotes (such as multi-line `note_text`) are CSV-quoted in `.tsv` output with embedded quotes doubled, preserving the note text byte-for-byte so NLP character offsets remain aligned. Load `.tsv` files containing notes with a tab-delimited CSV reader (for example PostgreSQL `COPY ... (FORMAT csv, DELIMITER E'\t')`) rather than splitting lines on tabs and newlines.
+
 ## `note_nlp.tsv`
-Written when the rules include NLP tables. Each term an NLP system found in a note, with a concept, becomes one record.
+Written when the rules include NLP tables. Each term an NLP system found in a note becomes one record.
 
 ### Column description
 | Column Name                     | Description |
 |---------------------------------|-------------|
 | `note_nlp_id`                   | A new unique identifier for the NLP record. |
 | `note_id`                       | The note the term was found in (links to the `note` table). |
+| `section_concept_id`            | The document section where the term appeared, if mapped. |
 | `lexical_variant`               | The term as it appears in the note. |
 | `snippet` / `offset`            | The text around the term, and where it starts in the note. |
-| `note_nlp_concept_id`           | The standard concept for the term. |
+| `note_nlp_concept_id`           | The standard concept for the term (`0` when a `code_lookup` code has no standard concept). |
 | `note_nlp_source_concept_id`    | The concept the term's code was found as in its source vocabulary. |
 | `nlp_system`                    | The NLP system and version that found the term. |
-| `nlp_date` / `nlp_datetime`     | When the NLP system processed the note. |
-| `term_exists`, `term_temporal`, `term_modifiers` | Modifiers the NLP system gave the term, if mapped. |
+| `nlp_date` / `nlp_datetime`     | When the NLP system processed the note (from a column or fixed date). |
+| `term_exists`                   | `"N"` for rows matching the table's exclusions (e.g. negated or family-history terms), `"Y"` otherwise. |
+| `term_temporal`                 | Temporal context of the term, if mapped. |
+| `term_modifiers`                | Additional NLP qualifiers; when multiple columns are mapped, joined as `column=value` pairs separated by `, `. |
 
 ### Mapping
 Each record's `note_id` is looked up from its note's key in the source data. Records whose note wasn't found aren't written, and are counted in the log.
 
-NLP terms can also give records in their concept's domain table, such as `condition_occurrence.tsv`, with the type concept 32858 (NLP).
-These derived records are only written when their `note_nlp` record is, and not for rows matching the rules' exclusions (e.g. negated terms).
+When `code_lookup` is used, Carrot Transform looks up each code in the vocabulary given via `--vocabulary`. Codes with no standard concept are still written to `note_nlp.tsv` with `note_nlp_concept_id = 0` and produce no derived records.
+
+NLP terms with a standard concept can also give records in their concept's domain table, such as `condition_occurrence.tsv`, with the note's date (`Date Event`) and the type concept `32858` (NLP).
+These derived records are only written when their `note_nlp` record is, and not for rows matching the rules' exclusions (which have `term_exists = "N"`).
 How many were skipped, and why, is reported per table at the end of the run.
 
 ## `fact_relationship.tsv`

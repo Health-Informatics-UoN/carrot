@@ -20,39 +20,47 @@ These are requirements for building the mapping rules
 
 ## Table roles
 
-Each `ScanReportTable` has a `table_role`, set on its **Edit Table** page, which
+Each `ScanReportTable` has a `table_role`, set on its **Configure Table** page, which
 changes how its rules are built:
 
 | Role       | Rules built from its Concepts                                                                                                                                                         |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `standard` | As described below: each Concept's domain gives its `destination_table`.                                                                                                              |
 | `death`    | Concepts are recognised as causes of death in the `death` table, and the Date Event maps to its death date.                                                                          |
-| `note`     | None, except for value-mapped fields (below). Each row is a `note` record, built from the table's field mappings.                                                                    |
-| `note_nlp` | Each Concept gives `note_nlp` rules (`nlp_datetime`, `note_nlp_concept_id`, `note_nlp_source_concept_id`), plus the usual rules in its domain's table if the domain has one.         |
+| `note`     | None, except for value-mapped fields (below) and columns explicitly marked `ScanReportField.map_to_concepts` (which behave as on a standard table). Each row is a `note` record, built from the table's field mappings. |
+| `note_nlp` | Each Concept on the term column gives `note_nlp` rules (`nlp_datetime`, `note_nlp_concept_id`, `note_nlp_source_concept_id`), plus the usual rules in its domain's table if the domain has one. When `note_nlp_concept_id` uses `vocabulary_id`, Carrot Transform expands `code_lookup` into those rules at run time. |
 
 `ScanReportTable.type_concept` (optional) is written to the `*_type_concept_id`
-field of every record built from the table, e.g. 32858 (NLP) for NLP-derived
-records.
+field of every record built from the table, e.g. `32831` (EHR note) for `note`
+tables or `32858` (NLP) for NLP-derived records.
 
 ### Note and Note NLP tables
 
 The fields of `note` and `note_nlp` records aren't mapping rules. They're stored
-as `ScanReportTableFieldMapping`s, one per OMOP field, each filled from a source
-column, with a constant, or (for concept fields) from the concepts mapped to a
-column's values (`map_values`). A `note_nlp` table's `note_nlp_concept_id` can
-instead name a vocabulary whose codes the column holds (`vocabulary_id`), for
-Carrot Transform to look up.
+as `ScanReportTableFieldMapping`s, each filled from a source column, several
+source columns (`term_modifiers`, exported as `joined_mappings`), a constant
+value (including a fixed date for `nlp_datetime`), or — for concept fields —
+from the concepts mapped to a column's values (`map_values`). A `note_nlp`
+table's `note_nlp_concept_id` can instead name a vocabulary whose codes the
+column holds (`vocabulary_id`), exported as `code_lookup` for Carrot Transform
+to look up.
 
-A value-mapped field's Concepts give one rule each, for that field only, rather
-than the rules described below. Concepts with ID 0 ("No matching concept") give
-no rules.
+On `note` and `note_nlp` tables, only columns actively used for concepts
+(value-mapped fields, the `note_nlp` term column, or `map_to_concepts` columns
+on a `note` table) accept concepts; all other columns are locked in the API and
+skipped by auto-mapping (`services/column_uses.py`). A value-mapped field's
+Concepts give one rule each, for that field only, rather than the rules
+described below. Concepts with ID 0 ("No matching concept") give no rules.
 
-NLP-derived record settings are stored in `NlpLinkSettings` (the optional
-`fact_relationship` link concepts) and `NlpDerivedRecordExclusion` (source
-column values that stop derived records).
+NLP-derived record settings are stored in `NlpLinkSettings` (`all_terms_apply`
+and the optional `fact_relationship` link concepts) and
+`NlpDerivedRecordExclusion` (source column values that stop derived records and
+drive `exclusion_flags` for `note_nlp.term_exists`).
 
-These are exported only in the JSON V2 rules. See [V2 rules for notes and
-NLP](/transform/rules_v2_notes_nlp).
+These are exported only in the JSON V2 rules (`without_note_records` strips
+`note`, `note_nlp`, and all rules from `note_nlp` tables out of JSON V1 so
+excluded terms cannot be exported as patient conditions). See [V2 rules for
+notes and NLP](/transform/rules_v2_notes_nlp).
 
 ## Building Rules
 
