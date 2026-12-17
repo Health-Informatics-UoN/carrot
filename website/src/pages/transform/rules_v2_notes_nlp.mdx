@@ -1,8 +1,8 @@
 import { Callout } from "nextra/components";
 
-# V2 rules for notes and NLP
+# V2 Rules for Notes and NLP
 
-Carrot Mapper's **Mapping JSON V2** rules describe, for each OMOP table and each
+Carrot Mapper's `Mapping JSON V2` rules describe, for each OMOP table and each
 source table, how records are built:
 
 ```json
@@ -36,8 +36,8 @@ That can't describe tables such as `note` and `note_nlp`, whose records:
 - look up vocabulary codes (such as SNOMED CT) directly at transformation time (`code_lookup`)
 
 The optional keys below cover these cases. Carrot Mapper writes them for tables
-set up as described in [Mapping notes and NLP
-output](/mapper/user_guide/notes_and_nlp). Each key applies to every record built
+set up as described in [Mapping Notes and NLP
+Output](/mapper/user_guide/notes_and_nlp). Each key applies to every record built
 from its source table's block, and all of them can be combined with the keys
 above. Rules that don't use them are transformed as before.
 
@@ -88,7 +88,7 @@ concept is reported per table at the end of the run.
 
 ## `joined_mappings`
 
-Fills a destination field from several source columns together — such as
+Fills a destination field from several source columns together, such as
 `note_nlp.term_modifiers` from negation, certainty, and experiencer columns.
 
 ```json
@@ -98,14 +98,14 @@ Fills a destination field from several source columns together — such as
 ```
 
 Each non-empty value is written as `column=value`, in the listed order,
-separated by `", "` — for example `negation=false, experiencer=patient`. Empty
+separated by `", "`, for example `negation=false, experiencer=patient`. Empty
 values and columns missing from the source are left out, and non-string values
 from SQL sources are coerced to strings.
 
 ## `exclusion_flags`
 
 Sets a destination field according to whether a source row matches
-`exclude_values` — used for `note_nlp.term_exists`.
+`exclude_values`, as used for `note_nlp.term_exists`.
 
 ```json
 "exclusion_flags": {
@@ -354,7 +354,7 @@ are used instead of these defaults for their tables, and aren't written to
   their own custom concepts in the same range. Before loading the output into an
   OMOP database:
 
-  - Check that none of `2100000001`–`2100000003` is already used by your own
+  - Check that none of `2100000001` to `2100000003` is already used by your own
     custom concepts. If one is, choose free IDs between 2,000,000,001 and
     2,147,483,647 (the largest value an OMOP `integer` concept ID can hold) and
     set them in `note_nlp_links`.

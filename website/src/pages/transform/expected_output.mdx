@@ -236,8 +236,13 @@ The rules file defines how the fields from the input person.tsv map to OMOP conc
 ```
 
 ## `note.tsv`
-Written when the rules include note tables (OMOP CDM v5.4). Each row of a notes source table becomes one note.
-See [V2 rules for notes and NLP](/transform/rules_v2_notes_nlp).
+The note.tsv file is an OMOP CDM v5.4 output file that contains clinical notes written about patients. It's only written when the rules include note tables, and each row of a notes source table becomes one note.
+See [V2 Rules for Notes and NLP](/transform/rules_v2_notes_nlp).
+
+Examples of notes stored in this table:
+- Discharge summaries.
+- Outpatient letters.
+- Radiology reports.
 
 ### Column description
 | Column Name                     | Description |
@@ -260,7 +265,7 @@ The rules' `record_key` registers each note's new `note_id` under its key in the
 Values containing tabs, line breaks, or double quotes (such as multi-line `note_text`) are CSV-quoted in `.tsv` output with embedded quotes doubled, preserving the note text byte-for-byte so NLP character offsets remain aligned. Load `.tsv` files containing notes with a tab-delimited CSV reader (for example PostgreSQL `COPY ... (FORMAT csv, DELIMITER E'\t')`) rather than splitting lines on tabs and newlines.
 
 ## `note_nlp.tsv`
-Written when the rules include NLP tables. Each term an NLP system found in a note becomes one record.
+The note_nlp.tsv file is an OMOP CDM v5.4 output file that contains the terms an NLP (natural language processing) system found in the notes. It's only written when the rules include NLP tables, and each term found becomes one record.
 
 ### Column description
 | Column Name                     | Description |
@@ -288,10 +293,11 @@ These derived records are only written when their `note_nlp` record is, and not 
 How many were skipped, and why, is reported per table at the end of the run.
 
 ## `fact_relationship.tsv`
-Written when records are derived from `note_nlp` records (such as conditions from NLP terms): each derived record is linked to its `note_nlp` record by default.
+The fact_relationship.tsv file is an OMOP CDM output file that links records in different tables. It's written when records are derived from `note_nlp` records (such as conditions from NLP terms), as each derived record is linked to its `note_nlp` record by default.
 Each link is two rows, one in each direction, as the CDM requires.
 The concepts used, and how to change or turn off the links, are described in [Links to `note_nlp`](/transform/rules_v2_notes_nlp#links-to-note_nlp-fact_relationship).
 
+### Column description
 | Column Name                 | Description |
 |-----------------------------|-------------|
 | `domain_concept_id_1`       | The domain of the first record. |
@@ -309,9 +315,12 @@ For a `condition_occurrence` record derived from a `note_nlp` record, with the d
 | `19` (Condition) | the `condition_occurrence_id` | `2100000001` (Note NLP) | the `note_nlp_id` | `2100000003` (NLP-derived from) |
 
 ## `concept.tsv`
-Only written when `fact_relationship.tsv` uses Carrot Transform's custom concepts (IDs above 2,000,000,000), so the links resolve to concepts in your vocabulary.
-It holds only those concepts (by default three rows), not a vocabulary: append them to your `concept` table.
+The concept.tsv file contains the custom concepts (IDs above 2,000,000,000) that `fact_relationship.tsv` uses, so the links resolve to concepts in your vocabulary.
+It's only written when the links use them, and holds only those concepts, not a vocabulary: append them to your `concept` table.
 It isn't written if `write_custom_concepts` is `false` in the OMOP config file, or the rules give their own link concepts.
+
+### Mapping
+With the default settings, it holds these three concepts:
 
 | `concept_id` | `concept_name` | `domain_id` | `vocabulary_id` | `concept_class_id` | `standard_concept` |
 |--------------|----------------|-------------|-----------------|--------------------|--------------------|

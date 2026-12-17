@@ -20,7 +20,7 @@ These are requirements for building the mapping rules
 
 ## Table roles
 
-Each `ScanReportTable` has a `table_role`, set on its **Configure Table** page, which
+Each `ScanReportTable` has a `table_role`, set on its `Configure Table` page, which
 changes how its rules are built:
 
 | Role       | Rules built from its Concepts                                                                                                                                                         |
@@ -39,7 +39,7 @@ tables or `32858` (NLP) for NLP-derived records.
 The fields of `note` and `note_nlp` records aren't mapping rules. They're stored
 as `ScanReportTableFieldMapping`s, each filled from a source column, several
 source columns (`term_modifiers`, exported as `joined_mappings`), a constant
-value (including a fixed date for `nlp_datetime`), or — for concept fields —
+value (including a fixed date for `nlp_datetime`), or (for concept fields)
 from the concepts mapped to a column's values (`map_values`). A `note_nlp`
 table's `note_nlp_concept_id` can instead name a vocabulary whose codes the
 column holds (`vocabulary_id`), exported as `code_lookup` for Carrot Transform
@@ -60,8 +60,8 @@ drive `exclusion_flags` for `note_nlp.term_exists`).
 
 These are exported only in the JSON V2 rules (`without_note_records` strips
 `note`, `note_nlp`, and all rules from `note_nlp` tables out of JSON V1 so
-excluded terms cannot be exported as patient conditions). See [V2 rules for
-notes and NLP](/transform/rules_v2_notes_nlp).
+excluded terms cannot be exported as patient conditions). See [V2 Rules for
+Notes and NLP](/transform/rules_v2_notes_nlp).
 
 ## Building Rules
 
