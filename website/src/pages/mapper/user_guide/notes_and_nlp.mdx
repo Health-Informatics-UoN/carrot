@@ -183,7 +183,7 @@ your [exclusions](#exclusions) (`"N"` for excluded terms, `"Y"` otherwise).
 
 Either way, each term becomes a `note_nlp` record (with `note_nlp_concept_id`
 and `note_nlp_source_concept_id`), linked to its note. With manual mapping,
-values mapped to "No matching concept" (`0`) give no rules. With vocabulary
+values mapped to "No matching concept" (`0`) aren't exported. With vocabulary
 lookup, codes with no standard concept are still written to `note_nlp` with
 `note_nlp_concept_id = 0` and produce no derived records.
 
@@ -226,11 +226,21 @@ NLP derivation, so Carrot Transform uses custom concepts, which can be changed
 in its configuration. See [Links to
 `note_nlp`](/transform/rules_v2_notes_nlp#links-to-note_nlp-fact_relationship).
 
-To use other concepts for one table's links, set three concepts on
-`NlpLinkSettings` via the API: the domain concept of `note_nlp` records and the
-relationship concepts in each direction. They must exist in Carrot Mapper's
-vocabulary, and are exported in the rules, where they take precedence over
-Carrot Transform's defaults.
+To use other concepts for one NLP table's links, they can be set through
+Carrot Mapper's API (there's no page for them yet). Send all three together:
+
+```
+PUT /api/v2/scanreports/<scan_report_id>/tables/<table_id>/nlp-settings/
+{
+  "source_domain_concept": <domain concept of note_nlp records>,
+  "relationship_concept": <note_nlp record → derived record>,
+  "reverse_relationship_concept": <derived record → note_nlp record>
+}
+```
+
+They must exist in Carrot Mapper's vocabulary. They're exported in the rules,
+where they take precedence over Carrot Transform's defaults, and Carrot
+Transform doesn't write them to `concept.tsv`.
 
 <Callout type="info">
   Derived records are also identified as NLP-derived by their type concept

@@ -157,13 +157,7 @@ from the same source row, such as conditions derived from NLP output
 ```json
 "derived_from": {
   "table": "note_nlp",
-  "exclude_values": { "negated": ["true", "1"], "subject": ["family"] },
-  "fact_relationship": {
-    "domain_concept_id": 19,
-    "source_domain_concept_id": 2222222,
-    "relationship_concept_id": 3333333,
-    "reverse_relationship_concept_id": 4444444
-  }
+  "exclude_values": { "negated": ["true", "1"], "subject": ["family"] }
 }
 ```
 
@@ -174,17 +168,25 @@ from the same source row, such as conditions derived from NLP output
   records for a row, such as negated or family-history terms. Values are
   compared ignoring case and surrounding spaces (non-string SQL values are
   coerced to strings). The row's record in `table` is still written.
-- `fact_relationship` (optional) sets how each derived record is linked to the
-  record it came from: two `fact_relationship` rows, one in each direction,
-  following the CDM convention. A derived record is linked to the row's records
-  with a matching concept (e.g. `note_nlp_concept_id` equal to
+- Each derived record is linked to the `note_nlp` record it came from in
+  `fact_relationship`, by default (see [Links to
+  `note_nlp`](#links-to-note_nlp-fact_relationship)). It's linked to the row's
+  records with a matching concept (e.g. `note_nlp_concept_id` equal to
   `condition_concept_id`), or to all of the row's records in `table` if none
-  match. `domain_concept_id` is the domain of the derived record and
-  `source_domain_concept_id` the domain of the record it came from. Records
-  derived from `note_nlp` are linked **by default**, without this key (see
-  [Links to `note_nlp`](#links-to-note_nlp-fact_relationship)); give it only to
-  use other concepts than the defaults. Any of its keys left out take their
-  default, and a missing `domain_concept_id` is the derived table's domain.
+  match.
+- `fact_relationship` (optional) sets other concepts for these links than the
+  defaults. `domain_concept_id` is the domain of the derived record and
+  `source_domain_concept_id` the domain of the record it came from. Any key left
+  out takes its default, and a missing `domain_concept_id` is the derived
+  table's domain:
+
+  ```json
+  "fact_relationship": {
+    "source_domain_concept_id": 2000000501,
+    "relationship_concept_id": 2000000502,
+    "reverse_relationship_concept_id": 2000000503
+  }
+  ```
 
 For each source row, the tables records are derived from are written before the
 tables derived from them. Skipped derived records are reported per table at the
@@ -369,6 +371,14 @@ A derived table with no domain concept (not one of the tables above, and not in
 `domain_concept_ids`) is written without links, and a warning is logged.
 
 ## Multi-column dates and note text
+
+<Callout type="warning">
+  Every date column a source file's blocks use must be in that file, including
+  the note date that `code_lookup.derived_records` (or a derived block) takes
+  from the NLP file. If one is missing, nothing is written from the file: no
+  `note_nlp` records either, only a warning such as `Date field note_datetime
+  not found in nlp.csv`.
+</Callout>
 
 - **Multi-column date normalisation**: when one source table feeds multiple
   blocks with different `date_mapping` source columns (for example,
