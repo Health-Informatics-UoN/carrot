@@ -1,0 +1,270 @@
+import { Callout } from "nextra/components";
+
+# Mapping Clinical Notes and NLP Output
+
+Carrot can map clinical notes to the OMOP CDM v5.4 `note` table, and the terms an
+NLP (natural language processing) system found in them to the `note_nlp` table.
+Each NLP term's concept can also become a record in its own domain's table, such
+as a condition in `condition_occurrence`, marked as NLP-derived.
+
+These tables work differently from the others. A standard table's records are
+built from the Concepts mapped to its values. A note or NLP table's records are
+built from the table itself: you choose what each column is used for on the
+table's page, such as copying a column into `note_text` or looking up its codes
+in an OMOP vocabulary.
+
+<Callout type="info">
+  Note and NLP tables are only included in the `Mapping JSON V2` download, and
+  require a Carrot Transform version that supports them. They are excluded from
+  Mapping JSON V1. See [V2 Rules for Notes and NLP](/transform/rules_v2_notes_nlp)
+  for what the rules contain.
+</Callout>
+
+<Callout type="info">
+  In Carrot Mapper, the `Note` and `Note NLP` table roles are controlled by
+  the `NEXT_PUBLIC_ENABLE_NOTE_TABLES` frontend environment variable. If they
+  don't appear in `Configure Table`, ask your administrator to set
+  `NEXT_PUBLIC_ENABLE_NOTE_TABLES=true` (see
+  [Configuration](/mapper/deployment/configuration)).
+</Callout>
+
+## Preparing your data
+
+Before scanning your data with WhiteRabbit, prepare one table or file for notes
+and one for NLP terms.
+
+**Notes file**, one row per note, with:
+
+- a person ID and a note date, as for any other table
+- a **note key**: a value that identifies each note, which the NLP file uses to
+  say which note each term was found in
+- the note's text, and any other fields you want to keep, such as a title or
+  the kind of note
+
+**NLP file**, one row per term found, with:
+
+- the **note key** of the note the term was found in
+- the person ID and the note's date, joined in from the note (each derived
+  record, such as a condition, needs both)
+- the date/time when the NLP pipeline ran (unless every row was processed on the
+  same date, in which case you can enter a fixed date in Carrot Mapper)
+- the term's code, such as a SNOMED CT code
+- the term as it appears in the note (`lexical_variant`), and optionally the
+  text around it (`snippet`), its character position (`offset`), and the NLP
+  system's name
+- any modifiers the NLP system gives as separate columns, such as `negated`,
+  `certainty`, or `experiencer`, so they can be used as
+  [exclusions](#exclusions) and/or combined into `term_modifiers`
+
+<Callout type="warning">
+  WhiteRabbit reads each line of a CSV file as one row, and skips rows that
+  don't split into the expected number of columns. Note text usually contains
+  line breaks, tabs and quotes, which make WhiteRabbit miss notes (or all of
+  them). When scanning CSV files with WhiteRabbit, either scan a database table
+  or sanitise a copy for WhiteRabbit (replacing line breaks and tabs with spaces,
+  double quotes with single quotes, and backslashes with forward slashes).
+  Carrot Transform itself preserves line breaks inside quoted CSV and S3/MinIO
+  fields byte-for-byte, so your original note text and NLP offsets remain intact
+  during transformation.
+</Callout>
+
+Upload the Scan Report as usual. See [Uploading a Scan Report
+file](/mapper/user_guide/upload_scan_report).
+
+## Setting up a notes table
+
+Open the table's `Configure Table` (edit) page.
+
+1. Set `Person ID` and `Date Event` (the date of each note) as for any other
+   table.
+1. Set `Target OMOP table` to `Note`.
+1. `Type concept` is automatically suggested as `32831` (EHR note) if present
+   in your vocabulary, recording where the notes came from in
+   `note_type_concept_id`. You can change it (for example to `32817`, EHR) or
+   clear it. The concept's name is shown under the ID so you can check it.
+1. Press `Save`. You are taken to the table's page.
+
+On the table's page, each row is one column of your source table. Any missing
+required settings are shown in the `Required` bar at the top (`Person ID`,
+`Date Event`, `Note ID`, and `Note text`).
+
+### Choosing what each column is used for
+
+Use the `Used for` menu on each column to assign it to one or more OMOP
+fields:
+
+| Menu section             | Fields                                                                                               | What it does                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `Copy column value to` | `Note ID` (`note_id`, required), `Note text` (`note_text`, required), `Note title` (`note_title`), `Source value` (`note_source_value`) | Copies the column's value into the `note` record. Choose your note key column for `note_id`: Carrot Transform gives each note a new numeric ID and uses your key to link NLP terms to it. |
+| `Map to OMOP concepts` | `Type of note` (`note_class_concept_id`), `Text encoding` (`encoding_concept_id`), `Language` (`language_concept_id`) | Fills a concept field that varies from row to row by mapping each distinct value of the column to a concept (see below). |
+| `Not part of the note` | `Map to concepts`                                                                                  | Treats the column like a column on a standard table: concepts mapped to it create records in their own domain tables (such as `condition_occurrence`). |
+
+Columns that aren't used for concepts are locked: concepts can't be added to
+them, and auto-mapping skips them (keeping any previously mapped concepts
+unused).
+
+### Mapping a column's values to a concept field
+
+For concept fields that vary from row to row, such as `note_class_concept_id`
+(discharge summary, outpatient note, and so on), select the field under `Map to OMOP concepts` in the column's `Used for` menu.
+
+The `Concepts` column then shows how many of the column's values are mapped
+and a `Map values` button. Click it to map each value to a concept on the
+column's values page, just as for any other field. Each value can have one
+concept, and concepts mapped this way only fill that field (they don't create
+records in other tables).
+
+### Setting fixed values (same for every row)
+
+For fields that are the same on every note, such as character encoding or
+language, click `Add fixed value` in the `Same for every row` bar at the
+top of the table's page:
+
+- `Text encoding` (`encoding_concept_id`): pre-fills `32678` (UTF-8)
+- `Language` (`language_concept_id`): e.g. `4180186` (English)
+- `Type of note` (`note_class_concept_id`), `Note title` (`note_title`), or
+  `Source value` (`note_source_value`)
+
+## Setting up an NLP table
+
+Open the NLP table's `Configure Table` page:
+
+1. Set `Person ID` and `Date Event`. For a Note NLP table, `Date Event` is
+   the date of the note each term was found in. Records derived from the terms
+   (such as conditions) get this date.
+1. Set `Target OMOP table` to `Note NLP`.
+1. `Type concept` is automatically suggested as `32858` (NLP). This marks
+   every record derived from the NLP output in its `*_type_concept_id` field.
+   OHDSI's earlier per-domain "NLP derived" concepts (e.g. 32424) are
+   non-standard; `32858` replaces all of them.
+1. Press `Save` to go to the table's page.
+
+### Choosing what each column is used for
+
+Four OMOP fields are required for a Note NLP table (in addition to `Person ID`
+and `Date Event`):
+
+- `Note ID` (`note_id`): the column holding the **note key** of the note each
+  term was found in. This is the key the notes table uses, not an ID for the NLP
+  row.
+- `Lexical variant` (`lexical_variant`): the exact text span extracted from
+  the note.
+- `NLP date/time` (`nlp_datetime`): when the NLP pipeline ran (not the
+  clinical date of the note). Assign a column under `Used for`, or, if every
+  row was processed on the same date, add a fixed date under `Same for every row` (`Add fixed value`).
+- `Term code` (`note_nlp_concept_id`): the column holding each term's code or
+  value, using one of two options under `Map to OMOP concepts`:
+  - `Term code (vocabulary lookup)`: the column holds codes of an OMOP
+    vocabulary (such as `SNOMED` or `RxNorm`), not OMOP concept IDs. Choose the
+    vocabulary from the dropdown that appears. Carrot Transform looks up each
+    code in that vocabulary at run time (using `--vocabulary`), so you don't
+    need to map every code in Carrot Mapper. Any value you do map manually via
+    `Map by hand` overrides the vocabulary lookup.
+  - `Term concept (manual mapping)`: map each value of the column to a concept
+    using `Map values` (or via auto-mapping with a data dictionary). Use this
+    for custom or uncoded values.
+
+Optional Note NLP fields:
+
+- `Copy column value to`: `Snippet` (`snippet`), `Offset` (`offset`), `NLP
+  system` (`nlp_system`, also available as a fixed value), `Temporal modifier`
+  (`term_temporal`, also available as a fixed value), and `Term modifiers`
+  (`term_modifiers`).
+  - Multiple columns can be assigned to `Term modifiers` (for example,
+    `negation` and `experiencer`). Carrot Transform combines their non-empty
+    values into `column=value` pairs separated by `, `.
+- `Map to OMOP concepts` (or `Add fixed value`): `Note section`
+  (`section_concept_id`).
+
+`term_exists` is not mapped manually: Carrot Mapper automatically sets it from
+your [exclusions](#exclusions) (`"N"` for excluded terms, `"Y"` otherwise).
+
+Either way, each term becomes a `note_nlp` record (with `note_nlp_concept_id`
+and `note_nlp_source_concept_id`), linked to its note. With manual mapping,
+values mapped to "No matching concept" (`0`) aren't exported. With vocabulary
+lookup, codes with no standard concept are still written to `note_nlp` with
+`note_nlp_concept_id = 0` and produce no derived records.
+
+## NLP-derived records
+
+Each standard concept on an NLP table also becomes a record in its domain's
+table (`condition_occurrence`, `drug_exposure`, `device_exposure`,
+`measurement`, `observation`, `procedure_occurrence`, or `specimen`), with the
+table's type concept (`32858`). A derived record is only written when its
+`note_nlp` record is written, so terms whose note wasn't found don't produce
+records with no source.
+
+### Exclusions
+
+Every Note NLP table has an `Exclude terms from domain records` card at the
+top of its page. You must configure this before the table will be included in
+the exported rules (so negated or non-patient mentions don't accidentally
+generate patient conditions):
+
+- **To exclude terms**: choose a column (e.g. `negated` or `experiencer`), then
+  select the values to exclude from the scanned values shown as buttons (or
+  type additional values and press Enter or `Add`), and press `Save`.
+  Matching is exact (full value), ignoring case and surrounding spaces. Excluded
+  rows are still written to `note_nlp` with `term_exists = "N"`, but do **not**
+  generate derived domain records.
+- **If no exclusions are needed**: click `No exclusions needed` to confirm
+  that all terms apply to the patient. Every `note_nlp` row gets
+  `term_exists = "Y"`.
+
+Saving exclusions only affects the exported rules and does not re-run
+auto-mapping.
+
+### Link to `note_nlp` (`fact_relationship`)
+
+Carrot Transform links each derived record to its `note_nlp` record in the
+`fact_relationship` table (two rows per link, one in each direction) by
+default, so nothing needs setting in Carrot Mapper. The standard OMOP
+vocabularies have no domain concept for `note_nlp` or relationship concepts for
+NLP derivation, so Carrot Transform uses custom concepts, which can be changed
+in its configuration. See [Links to
+`note_nlp`](/transform/rules_v2_notes_nlp#links-to-note_nlp-fact_relationship).
+
+To use other concepts for one NLP table's links, they can be set through
+Carrot Mapper's API (there's no page for them yet). Send all three together:
+
+```
+PUT /api/v2/scanreports/<scan_report_id>/tables/<table_id>/nlp-settings/
+{
+  "source_domain_concept": <domain concept of note_nlp records>,
+  "relationship_concept": <note_nlp record → derived record>,
+  "reverse_relationship_concept": <derived record → note_nlp record>
+}
+```
+
+They must exist in Carrot Mapper's vocabulary. They're exported in the rules,
+where they take precedence over Carrot Transform's defaults, and Carrot
+Transform doesn't write them to `concept.tsv`.
+
+<Callout type="info">
+  Derived records are also identified as NLP-derived by their type concept
+  (`32858`), with or without links.
+</Callout>
+
+## Checking and downloading
+
+- On each note or NLP table's page, the `Required` bar shows any required
+  fields still missing.
+- The `Rules` page of your Scan Report has a `Note tables` card summarising
+  each note and NLP table and how its fields are filled, with an `Open table`
+  button. The rules table below it lists the mapping rules from Concepts as
+  usual.
+- A note or NLP table is only included in `Mapping JSON V2` once its required
+  fields are complete. For a Note NLP table, it also requires:
+  - exclusions configured (or `No exclusions needed` confirmed),
+  - either a vocabulary selected for `note_nlp_concept_id` or at least one term
+    code mapped to a concept, and
+  - at least one ready `Note` table in the same Scan Report.
+- If any note or NLP tables are unfinished when you request `Mapping JSON V2`,
+  Carrot Mapper still exports the rest of the rules and displays a warning
+  listing which note tables were left out and why.
+
+When every table is ready, download `Mapping JSON V2` from `Downloads` and
+run it with Carrot Transform using the CDM v5.4 DDL (and `--vocabulary` if using
+vocabulary lookup). See [V2 Rules for Notes and
+NLP](/transform/rules_v2_notes_nlp) and [Expected
+Output](/transform/expected_output).

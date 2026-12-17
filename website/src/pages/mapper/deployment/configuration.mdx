@@ -663,3 +663,26 @@ For Lettuce you would set `NEXT_PUBLIC_RECOMMENDATION_SERVICE=lettuce`, `RECOMME
 
 To enable AI Recommendations, (Lettuce/Unison) feature, set `NEXT_PUBLIC_ENABLE_AI_RECOMMENDATION=true`, and configure the four variables in the above `docker-compose.yml` file.
 
+## Note and Note NLP Tables
+
+Support for mapping OMOP CDM v5.4 `note` and `note_nlp` tables in the Carrot Mapper frontend is controlled by an optional environment variable:
+
+<Table>
+  <thead>
+    <Tr>
+      <Th>Key</Th>
+      <Th>Description</Th>
+    </Tr>
+  </thead>
+  <tbody>
+    <Tr>
+      <Td>`NEXT_PUBLIC_ENABLE_NOTE_TABLES`</Td>
+      <Td>
+        Set to `"true"` to show the `Note` and `Note NLP` roles in `Configure
+        Table` (default `"false"`). See [Mapping Notes and NLP
+        Output](/mapper/user_guide/notes_and_nlp).
+      </Td>
+    </Tr>
+  </tbody>
+</Table>
+

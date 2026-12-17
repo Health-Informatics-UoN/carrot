@@ -1,3 +1,4 @@
+import { Callout } from "nextra/components";
 
 # Carrot-Transform Quick Start Guide
 
@@ -56,6 +57,15 @@ carrot-transform run v2 \
   --output carrottransform_test_output
 ```
 
+<Callout type="info">
+  Rules for notes and NLP output use the OMOP CDM v5.4 `note` and `note_nlp`
+  tables, so add `--omop-ddl-file @carrot/config/OMOPCDM_postgresql_5.4_ddl.sql`
+  to the command (the default DDL is CDM v5.3). If the rules use `code_lookup`
+  (vocabulary lookup for NLP term codes), also pass `--vocabulary` (an Athena
+  vocabulary folder or a database URL). See [V2 Rules for Notes and
+  NLP](/transform/rules_v2_notes_nlp).
+</Callout>
+
 ### Arguments
 
 All of the required program arguments can be specified as command-line parameters.
@@ -73,15 +83,17 @@ The following tables describe the parameters available, the command line flag fo
 
 #### Optional Arguments
 
-These are not all supported on both versions and cannot be set through environment variables.
+These are not all supported on both versions. Where an environment variable is
+shown, the argument can also be set through it.
 
-| Flag                     | Default | Description                                                         |
-| ------------------------ | ------- | ------------------------------------------------------------------- |
-| `--write-mode` | `w` | Set to `w` (overwrite) or `a` (append) for output files             |
-| `--saved-person-id-file` | None    | Path to a file to save and share `person_id` state                  |
-| `--use-input-person-ids` | `N` | Use input person IDs (`Y`) or replace with new integers (`N`)       |
-| `--last-used-ids-file` | None    | Path to a file tracking last used IDs (tab-separated format)        |
-| `--log-file-threshold` | `0` | Change output limit for log files                                   |
+| Flag                     | Environment Variable | Default | Description                                                                                                                   |
+| ------------------------ | -------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `--vocabulary`           | `VOCABULARY`         | None    | (v2 only) OMOP vocabulary for `code_lookup` rules: a folder of Athena files (`CONCEPT.csv`, `CONCEPT_RELATIONSHIP.csv`) or a database URL |
+| `--write-mode`           | None                 | `w`     | Set to `w` (overwrite) or `a` (append) for output files                                                                       |
+| `--saved-person-id-file` | None                 | None    | Path to a file to save and share `person_id` state                                                                            |
+| `--use-input-person-ids` | None                 | `N`     | Use input person IDs (`Y`) or replace with new integers (`N`)                                                                 |
+| `--last-used-ids-file`   | None                 | None    | Path to a file tracking last used IDs (tab-separated format)                                                                  |
+| `--log-file-threshold`   | None                 | `0`     | Change output limit for log files                                                                                             |
 
 ### Additional Information
 
@@ -110,9 +122,7 @@ Carrot Transform uses a single Person ID file (or table), which must be specifie
 
 #### OMOP Configuration (Choose One Approach)
 
-| Argument | Default | Description |
-| ---- | ---- | ---- |
-| `--omop-ddl-file` | `@carrot/config/OMOPCDM_postgresql_5.4_ddl.sql` | DDL statements for OMOP tables.
-| | | (The version 5.4 of OMOP CDM can be downloaded from [here](https://github.com/Health-Informatics-UoN/carrot-transform/blob/main/carrottransform/config/OMOPCDM_postgresql_5.4_ddl.sql)) |
-| `--omop-config-file` | `@carrot/config/config.json` | specialised configuration to populate certain fields from eachother 
-| | | (... such as `???_datetime` becoming `???_date` as one would expect) |
+| Argument | Environment Variable | Default | Description |
+| ---- | ---- | ---- | ---- |
+| `--omop-ddl-file` | `OMOP_DDL_FILE` | `@carrot/config/OMOPCDM_postgresql_5.3_ddl.sql` | DDL statements for OMOP tables. For CDM v5.4 (required for `note` and `note_nlp`), pass `@carrot/config/OMOPCDM_postgresql_5.4_ddl.sql` (also available [here](https://github.com/Health-Informatics-UoN/carrot-transform/blob/main/carrottransform/config/OMOPCDM_postgresql_5.4_ddl.sql)). |
+| `--omop-config-file` | `OMOP_CONFIG_FILE` | `@carrot/config/config.json` | Specialised configuration to populate certain fields from each other (such as `???_datetime` becoming `???_date`), and the concepts used to link NLP-derived records to `note_nlp` (`note_nlp_links`, see [Links to `note_nlp`](/transform/rules_v2_notes_nlp#links-to-note_nlp-fact_relationship)). |
